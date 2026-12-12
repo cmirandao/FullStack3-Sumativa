@@ -7,6 +7,15 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ---
 
+## [2.0.0] - 2026-12-12
+
+### Agregado
+- CORS global para el frontend local y lectura pública de categorías, publicaciones y comentarios.
+- Autenticación Basic basada en los usuarios y roles compartidos con el microservicio de usuarios.
+
+### Seguridad
+- Las operaciones de escritura y moderación requieren autenticación y conservan sus restricciones por rol.
+
 ## [1.2.0] - 2026-11-22
 
 ### Agregado

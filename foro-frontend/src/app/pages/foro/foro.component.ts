@@ -2,13 +2,13 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { Publicacion } from '../../models/foro.model';
 import { AuthService } from '../../services/auth.service';
 import { ForoService } from '../../services/foro.service';
 
 @Component({
   selector: 'app-foro',
-  standalone: true,
   imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
   templateUrl: './foro.component.html',
   styleUrl: './foro.component.css'
@@ -16,44 +16,51 @@ import { ForoService } from '../../services/foro.service';
 export class ForoComponent implements OnInit {
   foroService = inject(ForoService);
   authService = inject(AuthService);
-  private fb = inject(FormBuilder);
-
+  private readonly fb = inject(FormBuilder);
   categoriaSeleccionada: number | 'TODAS' = 'TODAS';
   textoBusqueda = '';
   publicaciones: Publicacion[] = [];
-
-  // Almacenar el texto de comentario por idPublicacion
+  mensajeError = '';
   textosComentario: Record<number, string> = {};
   errorComentario: Record<number, string> = {};
 
   formPublicacion = this.fb.nonNullable.group({
     idCategoria: [1, [Validators.required]],
-    titulo: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(120)]],
-    contenido: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(1000)]]
+    titulo: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(120), Validators.pattern(/\S/)]],
+    contenido: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(1000), Validators.pattern(/\S/)]]
   });
 
   ngOnInit(): void {
-    this.foroService.publicaciones$.subscribe(lista => {
-      this.publicaciones = lista;
+    this.foroService.publicaciones$.subscribe(lista => this.publicaciones = lista);
+    forkJoin([
+      this.foroService.cargarCategorias(),
+      this.foroService.cargarPublicaciones()
+    ]).subscribe({
+      error: (error: Error) => this.mensajeError = error.message
     });
   }
 
   get publicacionesFiltradas(): Publicacion[] {
-    return this.publicaciones.filter(pub => {
-      const coincideCategoria =
-        this.categoriaSeleccionada === 'TODAS' || pub.idCategoria === this.categoriaSeleccionada;
-      const q = this.textoBusqueda.trim().toLowerCase();
-      const coincideTexto =
-        !q ||
-        pub.titulo.toLowerCase().includes(q) ||
-        pub.contenido.toLowerCase().includes(q) ||
-        pub.autor.toLowerCase().includes(q);
-      return coincideCategoria && coincideTexto;
-    });
+    if (this.categoriaSeleccionada === 'TODAS') {
+      return this.publicaciones;
+    }
+    return this.publicaciones.filter(pub => pub.idCategoria === this.categoriaSeleccionada);
   }
 
   seleccionarCategoria(id: number | 'TODAS'): void {
     this.categoriaSeleccionada = id;
+    this.textoBusqueda = '';
+    const filtro = id === 'TODAS' ? {} : { idCategoria: id };
+    this.cargarPublicaciones(filtro);
+  }
+
+  buscarPublicaciones(): void {
+    const q = this.textoBusqueda.trim();
+    if (!q) {
+      this.seleccionarCategoria(this.categoriaSeleccionada);
+      return;
+    }
+    this.cargarPublicaciones({ q });
   }
 
   nombreCategoria(idCategoria: number): string {
@@ -61,7 +68,7 @@ export class ForoComponent implements OnInit {
   }
 
   crearTema(): void {
-    if (!this.authService.estaAutenticado() || !this.authService.usuarioActual) {
+    if (!this.authService.usuarioActual) {
       return;
     }
     if (this.formPublicacion.invalid) {
@@ -73,26 +80,40 @@ export class ForoComponent implements OnInit {
     this.foroService.crearPublicacion({
       idCategoria: Number(idCategoria),
       titulo,
-      contenido,
-      autor: this.authService.usuarioActual.username
+      contenido
+    }).subscribe({
+      next: () => {
+        this.mensajeError = '';
+        this.formPublicacion.patchValue({ titulo: '', contenido: '' });
+        this.formPublicacion.markAsUntouched();
+      },
+      error: (error: Error) => this.mensajeError = error.message
     });
-
-    this.formPublicacion.patchValue({ titulo: '', contenido: '' });
-    this.formPublicacion.markAsUntouched();
   }
 
   publicarComentario(idPublicacion: number): void {
-    const usuario = this.authService.usuarioActual;
-    if (!usuario) return;
-
+    if (!this.authService.usuarioActual) {
+      return;
+    }
     const texto = (this.textosComentario[idPublicacion] || '').trim();
-    if (texto.length < 3) {
-      this.errorComentario[idPublicacion] = 'El comentario debe tener al menos 3 caracteres.';
+    if (texto.length < 3 || texto.length > 500) {
+      this.errorComentario[idPublicacion] = 'El comentario debe tener entre 3 y 500 caracteres.';
       return;
     }
 
-    this.errorComentario[idPublicacion] = '';
-    this.foroService.agregarComentario(idPublicacion, usuario.username, texto);
-    this.textosComentario[idPublicacion] = '';
+    this.foroService.agregarComentario(idPublicacion, texto).subscribe({
+      next: () => {
+        this.errorComentario[idPublicacion] = '';
+        this.textosComentario[idPublicacion] = '';
+        this.mensajeError = '';
+      },
+      error: (error: Error) => this.mensajeError = error.message
+    });
+  }
+
+  private cargarPublicaciones(filtro: { idCategoria?: number; q?: string }): void {
+    this.foroService.cargarPublicaciones(filtro).subscribe({
+      error: (error: Error) => this.mensajeError = error.message
+    });
   }
 }

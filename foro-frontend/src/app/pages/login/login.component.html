@@ -21,10 +21,10 @@
               type="text"
               class="form-control"
               formControlName="identificador"
-              placeholder="Ej: username o username@duoc.cl"
+              placeholder="Ej: usuario_foro o correo@ejemplo.com"
             />
             @if (form.controls.identificador.touched && form.controls.identificador.invalid) {
-              <div class="text-danger small mt-1">Ingresa tu usuario o correo (mín. 3 caracteres).</div>
+              <div class="text-danger small mt-1">Ingresa un usuario válido o un correo electrónico válido.</div>
             }
           </div>
 
@@ -55,7 +55,7 @@
           ¿No tienes cuenta? <a routerLink="/registro">Regístrate aquí</a>
         </p>
         <div class="text-muted-soft small text-center">
-          Prueba rápida: <code>cmiranda_admin</code> / <code>victoria_mod</code> / <code>sofia_dev</code>
+          Usa tu cuenta registrada en el servicio de usuarios.
         </div>
       </div>
     </div>

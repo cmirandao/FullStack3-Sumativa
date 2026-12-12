@@ -4,11 +4,16 @@ import com.duoc.usuarios.model.Rol;
 import com.duoc.usuarios.model.Usuario;
 import com.duoc.usuarios.repository.RolRepository;
 import com.duoc.usuarios.repository.UsuarioRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
 import java.util.Optional;
@@ -29,6 +34,11 @@ class UsuarioServiceImplTest {
 
     @InjectMocks
     private UsuarioServiceImpl usuarioService;
+
+    @AfterEach
+    void limpiarContextoSeguridad() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     void listarRolesRetornaTodos() {
@@ -67,11 +77,18 @@ class UsuarioServiceImplTest {
 
     @Test
     void crearUsuarioGuarda() {
+        Rol rolUsuario = new Rol();
+        rolUsuario.setNombre("USUARIO");
         Usuario usuario = new Usuario();
         usuario.setUsername("nuevo");
+        usuario.setRol(new Rol());
+        usuario.setActivo(0);
+        when(rolRepository.findByNombre("USUARIO")).thenReturn(Optional.of(rolUsuario));
         when(usuarioRepository.save(usuario)).thenReturn(usuario);
 
         assertSame(usuario, usuarioService.crearUsuario(usuario));
+        assertSame(rolUsuario, usuario.getRol());
+        assertEquals(1, usuario.getActivo());
     }
 
     @Test
@@ -112,6 +129,53 @@ class UsuarioServiceImplTest {
         when(usuarioRepository.findById(10L)).thenReturn(Optional.empty());
 
         assertNull(usuarioService.actualizarUsuario(10L, new Usuario()));
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    void usuarioActualizaSoloSuPerfilSinCambiarRolNiEstado() {
+        Rol rolUsuario = new Rol();
+        rolUsuario.setIdRol(2L);
+        Usuario existente = new Usuario();
+        existente.setUsername("caro");
+        existente.setEmail("anterior@example.com");
+        existente.setPassword("original");
+        existente.setActivo(1);
+        existente.setRol(rolUsuario);
+        Usuario cambios = new Usuario();
+        cambios.setUsername("otro");
+        cambios.setEmail("nuevo@example.com");
+        cambios.setPassword("nuevo-secreto");
+        cambios.setActivo(0);
+        Rol rolAdmin = new Rol();
+        rolAdmin.setIdRol(1L);
+        cambios.setRol(rolAdmin);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("caro", null,
+                        List.of(new SimpleGrantedAuthority("USUARIO"))));
+        when(usuarioRepository.findById(10L)).thenReturn(Optional.of(existente));
+        when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Usuario resultado = usuarioService.actualizarUsuario(10L, cambios);
+
+        assertEquals("caro", resultado.getUsername());
+        assertEquals("nuevo@example.com", resultado.getEmail());
+        assertEquals("nuevo-secreto", resultado.getPassword());
+        assertEquals(1, resultado.getActivo());
+        assertSame(rolUsuario, resultado.getRol());
+    }
+
+    @Test
+    void usuarioNoPuedeActualizarPerfilAjeno() {
+        Usuario existente = new Usuario();
+        existente.setUsername("otra-persona");
+        when(usuarioRepository.findById(10L)).thenReturn(Optional.of(existente));
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("caro", null,
+                        List.of(new SimpleGrantedAuthority("USUARIO"))));
+
+        assertThrows(AccessDeniedException.class,
+                () -> usuarioService.actualizarUsuario(10L, new Usuario()));
         verify(usuarioRepository, never()).save(any());
     }
 

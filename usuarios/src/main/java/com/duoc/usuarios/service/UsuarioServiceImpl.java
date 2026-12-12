@@ -5,6 +5,9 @@ import com.duoc.usuarios.model.Usuario;
 import com.duoc.usuarios.repository.RolRepository;
 import com.duoc.usuarios.repository.UsuarioRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -57,6 +60,9 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     public Usuario crearUsuario(Usuario usuario) {
         log.info("Registrando nuevo usuario: {}", usuario.getUsername());
+        usuario.setRol(rolRepository.findByNombre("USUARIO")
+                .orElseThrow(() -> new IllegalStateException("El rol USUARIO no está configurado")));
+        usuario.setActivo(1);
         return usuarioRepository.save(usuario);
     }
 
@@ -65,11 +71,27 @@ public class UsuarioServiceImpl implements UsuarioService {
         Long usuarioId = Objects.requireNonNull(id, "id must not be null");
         return usuarioRepository.findById(usuarioId).map(existente -> {
             log.info("Actualizando datos del usuario ID: {}", usuarioId);
-            existente.setUsername(usuario.getUsername());
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            boolean esUsuario = authentication != null && authentication.getAuthorities().stream()
+                    .anyMatch(authority -> "USUARIO".equals(authority.getAuthority()));
+            if (esUsuario && !existente.getUsername().equals(authentication.getName())) {
+                throw new AccessDeniedException("No puedes modificar el perfil de otro usuario");
+            }
+            if (!esUsuario && usuario.getUsername() != null) {
+                existente.setUsername(usuario.getUsername());
+            }
             existente.setEmail(usuario.getEmail());
-            existente.setPassword(usuario.getPassword());
-            existente.setActivo(usuario.getActivo());
-            existente.setRol(usuario.getRol());
+            if (usuario.getPassword() != null && !usuario.getPassword().isBlank()) {
+                existente.setPassword(usuario.getPassword());
+            }
+            if (!esUsuario) {
+                if (usuario.getActivo() != null) {
+                    existente.setActivo(usuario.getActivo());
+                }
+                if (usuario.getRol() != null) {
+                    existente.setRol(usuario.getRol());
+                }
+            }
             return usuarioRepository.save(existente);
         }).orElse(null);
     }
@@ -85,6 +107,7 @@ public class UsuarioServiceImpl implements UsuarioService {
     public Optional<Usuario> login(String username, String password) {
         log.info("Intento de inicio de sesión para el usuario: {}", username);
         return usuarioRepository.findByUsernameAndPassword(username, password)
+                .or(() -> usuarioRepository.findByEmailAndPassword(username, password))
                 .filter(u -> u.getActivo() == 1);
     }
 }

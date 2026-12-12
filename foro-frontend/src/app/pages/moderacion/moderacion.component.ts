@@ -5,17 +5,18 @@ import { ForoService } from '../../services/foro.service';
 
 @Component({
   selector: 'app-moderacion',
-  standalone: true,
   imports: [CommonModule],
   templateUrl: './moderacion.component.html'
 })
 export class ModeracionComponent implements OnInit {
-  private foroService = inject(ForoService);
+  private readonly foroService = inject(ForoService);
   publicaciones: Publicacion[] = [];
+  mensajeError = '';
 
   ngOnInit(): void {
-    this.foroService.publicaciones$.subscribe(lista => {
-      this.publicaciones = lista;
+    this.foroService.publicaciones$.subscribe(lista => this.publicaciones = lista);
+    this.foroService.cargarPublicaciones().subscribe({
+      error: (error: Error) => this.mensajeError = error.message
     });
   }
 
@@ -24,10 +25,14 @@ export class ModeracionComponent implements OnInit {
   }
 
   toggleBanPublicacion(idPublicacion: number): void {
-    this.foroService.alternarBanPublicacion(idPublicacion);
+    this.foroService.alternarBanPublicacion(idPublicacion).subscribe({
+      error: (error: Error) => this.mensajeError = error.message
+    });
   }
 
   toggleBanComentario(idPublicacion: number, idComentario: number): void {
-    this.foroService.alternarBanComentario(idPublicacion, idComentario);
+    this.foroService.alternarBanComentario(idPublicacion, idComentario).subscribe({
+      error: (error: Error) => this.mensajeError = error.message
+    });
   }
 }

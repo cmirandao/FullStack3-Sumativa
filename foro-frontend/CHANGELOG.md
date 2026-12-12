@@ -5,6 +5,15 @@ Todas las modificaciones de `foro-frontend` serán documentadas en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [2.0.0] - 2026-12-12
+
+### Agregado
+- Integración HTTP con los microservicios de usuarios y foro, autenticación Basic mediante interceptor y mensajes de error HTTP.
+- Pruebas unitarias de servicios, guards y componentes con reporte LCOV y configuración de SonarQube local.
+
+### Cambios
+- Las operaciones de registro, perfil, publicaciones, comentarios y moderación consumen las APIs REST.
+
 ## [1.0.0] - 2026-11-22
 
 ### Agregado

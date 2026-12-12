@@ -6,6 +6,10 @@
     </p>
   </div>
 
+  @if (mensajeError) {
+    <div class="alert alert-danger py-2 small" role="alert">{{ mensajeError }}</div>
+  }
+
   @for (pub of publicaciones; track pub.idPublicacion) {
     <div class="card-dark p-4 mb-3">
       <div class="row g-3 align-items-center">

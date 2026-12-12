@@ -1,55 +1,47 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { BehaviorSubject, Observable, map, tap } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { RolUsuario, Usuario } from '../models/usuario.model';
 
-@Injectable({
-  providedIn: 'root' // Patrón Singleton
-})
+interface ApiResponse<T> {
+  exito: boolean;
+  mensaje: string;
+  datos: T;
+}
+
+interface UsuarioApi {
+  idUsuario: number;
+  username: string;
+  email: string;
+  rol: string | { nombre: string };
+}
+
+interface RegistroUsuario {
+  username: string;
+  email: string;
+  password: string;
+}
+
+interface ActualizacionPerfil {
+  email: string;
+  password?: string;
+}
+
+@Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly STORAGE_KEY = 'foro_usuario_sesion';
-
-  // Lista estática en memoria
-  private usuarios: Usuario[] = [
-    {
-      idUsuario: 1,
-      username: 'cmiranda_admin',
-      email: 'carolina@duoc.cl',
-      password: 'Admin123*',
-      nombreCompleto: 'Carolina Miranda',
-      rol: 'ADMIN',
-      activo: true
-    },
-    {
-      idUsuario: 2,
-      username: 'sofia_dev',
-      email: 'sofia@correo.cl',
-      password: 'User123*',
-      nombreCompleto: 'Sofía Dev',
-      rol: 'USUARIO',
-      activo: true
-    },
-    {
-      idUsuario: 3,
-      username: 'victoria_mod',
-      email: 'victoria@correo.cl',
-      password: 'Mod123*',
-      nombreCompleto: 'Victoria Mod',
-      rol: 'MODERADOR',
-      activo: true
-    }
-  ];
-
-  // Patrón Observer con BehaviorSubject
-  private usuarioActualSubject = new BehaviorSubject<Usuario | null>(this.cargarSesion());
-  usuarioActual$: Observable<Usuario | null> = this.usuarioActualSubject.asObservable();
-
-  private cargarSesion(): Usuario | null {
-    const data = localStorage.getItem(this.STORAGE_KEY);
-    return data ? JSON.parse(data) : null;
-  }
+  private readonly storageKey = 'foro_usuario_sesion';
+  private readonly tokenKey = 'foro_basic_token';
+  private readonly http = inject(HttpClient);
+  private readonly usuarioActualSubject = new BehaviorSubject<Usuario | null>(this.cargarSesion());
+  readonly usuarioActual$: Observable<Usuario | null> = this.usuarioActualSubject.asObservable();
 
   get usuarioActual(): Usuario | null {
     return this.usuarioActualSubject.value;
+  }
+
+  get basicToken(): string | null {
+    return localStorage.getItem(this.tokenKey);
   }
 
   estaAutenticado(): boolean {
@@ -61,65 +53,122 @@ export class AuthService {
     return user !== null && rolesPermitidos.includes(user.rol);
   }
 
-  login(identificador: string, password: string): { exito: boolean; mensaje: string } {
-    const user = this.usuarios.find(
-      u => (u.username === identificador || u.email === identificador) && u.password === password && u.activo
+  login(identificador: string, password: string): Observable<{ exito: boolean; mensaje: string }> {
+    return this.http.post<ApiResponse<UsuarioApi>>(`${environment.usuariosApiUrl}/login`, {
+      username: identificador,
+      password
+    }).pipe(
+      map(response => {
+        if (!response.exito || !response.datos) {
+          throw new Error(response.mensaje || 'No se pudo iniciar sesión.');
+        }
+        const usuario = this.mapUsuario(response.datos);
+        localStorage.setItem(this.tokenKey, this.crearTokenBasic(usuario.username, password));
+        this.guardarSesion(usuario);
+        return { exito: true, mensaje: response.mensaje };
+      })
     );
-
-    if (!user) {
-      return { exito: false, mensaje: 'Credenciales inválidas o usuario inactivo.' };
-    }
-
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(user));
-    this.usuarioActualSubject.next(user);
-    return { exito: true, mensaje: 'Inicio de sesión exitoso.' };
   }
 
-  registrar(nuevo: Omit<Usuario, 'idUsuario' | 'activo'>): { exito: boolean; mensaje: string } {
-    const existe = this.usuarios.some(u => u.username === nuevo.username || u.email === nuevo.email);
-    if (existe) {
-      return { exito: false, mensaje: 'El username o correo ya está registrado.' };
-    }
-
-    const creado: Usuario = {
+  registrar(nuevo: RegistroUsuario): Observable<Usuario> {
+    return this.http.post<UsuarioApi>(environment.usuariosApiUrl, {
       ...nuevo,
-      idUsuario: this.usuarios.length + 1,
-      activo: true
-    };
-    this.usuarios.push(creado);
-    return { exito: true, mensaje: 'Usuario registrado correctamente. Ya puedes iniciar sesión.' };
+      rol: { nombre: 'USUARIO' }
+    }).pipe(
+      map(usuario => this.mapUsuario(usuario))
+    );
   }
 
-  actualizarPerfil(datos: { nombreCompleto: string; email: string; password?: string }): { exito: boolean; mensaje: string } {
+  actualizarPerfil(datos: ActualizacionPerfil): Observable<Usuario> {
     const actual = this.usuarioActualSubject.value;
-    if (!actual) return { exito: false, mensaje: 'No hay sesión activa.' };
-
-    const index = this.usuarios.findIndex(u => u.idUsuario === actual.idUsuario);
-    if (index === -1) return { exito: false, mensaje: 'Usuario no encontrado.' };
-
-    const actualizado: Usuario = {
-      ...this.usuarios[index],
-      nombreCompleto: datos.nombreCompleto,
-      email: datos.email,
-      password: datos.password ? datos.password : this.usuarios[index].password
-    };
-
-    this.usuarios[index] = actualizado;
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(actualizado));
-    this.usuarioActualSubject.next(actualizado);
-    return { exito: true, mensaje: 'Perfil actualizado correctamente.' };
-  }
-
-  recuperarPassword(email: string): { exito: boolean; mensaje: string } {
-    const existe = this.usuarios.some(u => u.email === email);
-    if (!existe) {
-      return { exito: false, mensaje: 'No existe una cuenta asociada a ese correo.' };
+    if (!actual) {
+      throw new Error('No hay sesión activa.');
     }
-    return { exito: true, mensaje: 'Se han enviado las instrucciones de recuperación a tu correo.' };
+
+    return this.http.put<UsuarioApi>(`${environment.usuariosApiUrl}/${actual.idUsuario}`, {
+      username: actual.username,
+      email: datos.email,
+      password: datos.password
+    }).pipe(
+      map(usuario => this.mapUsuario(usuario)),
+      tap(usuario => {
+        if (datos.password) {
+          localStorage.setItem(this.tokenKey, this.crearTokenBasic(usuario.username, datos.password));
+        }
+        this.guardarSesion(usuario);
+      })
+    );
   }
 
   logout(): void {
-    localStorage.removeItem(this.STORAGE_KEY);
+    localStorage.removeItem(this.storageKey);
+    localStorage.removeItem(this.tokenKey);
     this.usuarioActualSubject.next(null);
+  }
+
+  private cargarSesion(): Usuario | null {
+    const data = localStorage.getItem(this.storageKey);
+    if (!data || !localStorage.getItem(this.tokenKey)) {
+      localStorage.removeItem(this.storageKey);
+      localStorage.removeItem(this.tokenKey);
+      return null;
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(data);
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) {
+        throw error;
+      }
+      localStorage.removeItem(this.storageKey);
+      localStorage.removeItem(this.tokenKey);
+      return null;
+    }
+    if (typeof parsed !== 'object' || parsed === null) {
+      localStorage.removeItem(this.storageKey);
+      localStorage.removeItem(this.tokenKey);
+      return null;
+    }
+    const usuario = parsed as Partial<Usuario>;
+    if (typeof usuario.idUsuario !== 'number' || typeof usuario.username !== 'string'
+      || typeof usuario.email !== 'string' || !this.esRol(usuario.rol)) {
+      localStorage.removeItem(this.storageKey);
+      localStorage.removeItem(this.tokenKey);
+      return null;
+    }
+    return {
+      idUsuario: usuario.idUsuario,
+      username: usuario.username,
+      email: usuario.email,
+      rol: usuario.rol
+    };
+  }
+
+  private guardarSesion(usuario: Usuario): void {
+    localStorage.setItem(this.storageKey, JSON.stringify(usuario));
+    this.usuarioActualSubject.next(usuario);
+  }
+
+  private mapUsuario(usuario: UsuarioApi): Usuario {
+    const rol = typeof usuario.rol === 'string' ? usuario.rol : usuario.rol?.nombre;
+    if (!this.esRol(rol)) {
+      throw new Error(`El servidor devolvió un rol no reconocido: ${rol}`);
+    }
+    return {
+      idUsuario: usuario.idUsuario,
+      username: usuario.username,
+      email: usuario.email,
+      rol
+    };
+  }
+
+  private esRol(rol: unknown): rol is RolUsuario {
+    return rol === 'ADMIN' || rol === 'MODERADOR' || rol === 'USUARIO';
+  }
+
+  private crearTokenBasic(username: string, password: string): string {
+    const bytes = new TextEncoder().encode(`${username}:${password}`);
+    const binary = Array.from(bytes, byte => String.fromCharCode(byte)).join('');
+    return `Basic ${btoa(binary)}`;
   }
 }

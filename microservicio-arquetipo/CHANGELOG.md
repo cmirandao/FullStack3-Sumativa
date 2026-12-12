@@ -5,6 +5,11 @@ Todas las modificaciones de `microservicio-arquetipo` serán documentadas en est
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/),
 y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [3.0.0] - 2026-12-12
+
+### Cambios
+- Alineación de la documentación del arquetipo con la versión final 3.0.0 del sistema.
+
 ## [1.0.0] - 2026-11-22
 
 ### Agregado

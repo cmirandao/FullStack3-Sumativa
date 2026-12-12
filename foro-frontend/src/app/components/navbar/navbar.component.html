@@ -27,7 +27,6 @@
           </a>
         </li>
 
-        <!-- Solo visible si el usuario inició sesión -->
         @if (authService.usuarioActual$ | async; as usuario) {
           <li class="nav-item">
             <a class="nav-link" routerLink="/perfil" routerLinkActive="active">
@@ -35,7 +34,6 @@
             </a>
           </li>
 
-          <!-- Solo visible para ADMIN o MODERADOR -->
           @if (usuario.rol === 'ADMIN' || usuario.rol === 'MODERADOR') {
             <li class="nav-item">
               <a class="nav-link" routerLink="/moderacion" routerLinkActive="active">

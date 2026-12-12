@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -35,6 +36,9 @@ class ForoControllerPublicacionesTest {
 
     @MockBean
     private ForoService foroService;
+
+    @MockBean
+    private JdbcTemplate jdbcTemplate;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -75,6 +79,14 @@ class ForoControllerPublicacionesTest {
         mockMvc.perform(get("/api/foro/publicaciones"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].titulo").value("Titulo valido"));
+    }
+
+    @Test
+    void escrituraSinAutenticacionRetornaUnauthorized() throws Exception {
+        mockMvc.perform(post("/api/foro/publicaciones")
+                        .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                        .content(Objects.requireNonNull(objectMapper.writeValueAsString(publicacionValida()))))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

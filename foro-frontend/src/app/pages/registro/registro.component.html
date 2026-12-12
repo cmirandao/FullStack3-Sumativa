@@ -16,15 +16,7 @@
 
         <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
           <div class="row g-3">
-            <div class="col-12 col-md-6">
-              <label class="form-label small">Nombre completo</label>
-              <input type="text" class="form-control" formControlName="nombreCompleto" placeholder="Nombre y apellido" />
-              @if (form.controls.nombreCompleto.touched && form.controls.nombreCompleto.invalid) {
-                <div class="text-danger small mt-1">Mínimo 3 caracteres.</div>
-              }
-            </div>
-
-            <div class="col-12 col-md-6">
+            <div class="col-12">
               <label class="form-label small">Nombre de usuario</label>
               <input type="text" class="form-control" formControlName="username" placeholder="ej: usuario_foro" />
               @if (form.controls.username.touched && form.controls.username.invalid) {
@@ -32,7 +24,7 @@
               }
             </div>
 
-            <div class="col-12 col-md-7">
+            <div class="col-12">
               <label class="form-label small">Correo electrónico</label>
               <input type="email" class="form-control" formControlName="email" placeholder="correo@ejemplo.com" />
               @if (form.controls.email.touched && form.controls.email.invalid) {
@@ -40,24 +32,12 @@
               }
             </div>
 
-            <div class="col-12 col-md-5">
-              <label class="form-label small">Rol inicial</label>
-              <select class="form-select" formControlName="rol">
-                <option value="USUARIO">USUARIO</option>
-                <option value="MODERADOR">MODERADOR</option>
-                <option value="ADMIN">ADMIN</option>
-              </select>
-            </div>
-
             <div class="col-12">
               <label class="form-label small">Contraseña</label>
               <input type="password" class="form-control" formControlName="password" placeholder="Ej: ClaveSegura1*" />
               @if (pw.touched && pw.invalid) {
                 <ul class="list-unstyled text-danger small mt-2 mb-0">
-                  @if (pw.errors?.['minlength']) { <li>• Mínimo 8 caracteres.</li> }
-                  @if (pw.errors?.['maxlength']) { <li>• Máximo 24 caracteres.</li> }
-                  @if (pw.errors?.['letraNumero']) { <li>• Debe incluir letras y números.</li> }
-                  @if (pw.errors?.['caracterEspecial']) { <li>• Debe incluir al menos un carácter especial (ej. *, !, @, #).</li> }
+                  <li>• Usa entre 8 y 24 caracteres, con letras, números y un carácter especial.</li>
                 </ul>
               }
             </div>

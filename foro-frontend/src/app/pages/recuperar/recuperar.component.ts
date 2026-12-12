@@ -2,18 +2,14 @@ import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-recuperar',
-  standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterLink],
   templateUrl: './recuperar.component.html'
 })
 export class RecuperarComponent {
-  private fb = inject(FormBuilder);
-  private authService = inject(AuthService);
-
+  private readonly fb = inject(FormBuilder);
   mensaje = '';
   esError = false;
 
@@ -27,9 +23,7 @@ export class RecuperarComponent {
       this.form.markAllAsTouched();
       return;
     }
-
-    const res = this.authService.recuperarPassword(this.form.getRawValue().email.trim());
-    this.esError = !res.exito;
-    this.mensaje = res.mensaje;
+    this.esError = true;
+    this.mensaje = 'La recuperación de contraseña todavía no está disponible en la API.';
   }
 }

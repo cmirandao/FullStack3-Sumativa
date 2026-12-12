@@ -199,7 +199,25 @@ Las imágenes publicadas bajo la cuenta **`camo86`** pueden consultarse en Docke
 
 ---
 
+## Pruebas Frontend y SonarQube Local
+
+En `foro-frontend`, instala dependencias, ejecuta las pruebas y genera LCOV:
+
+```bash
+cd foro-frontend
+npm ci
+npm run test:ci
+```
+
+El reporte se genera en `coverage/foro-frontend/lcov.info`. Con SonarQube local iniciado en `http://localhost:9000` y `sonar-scanner` instalado, ejecuta:
+
+```bash
+sonar-scanner
+```
+
+La configuración del análisis está en `foro-frontend/sonar-project.properties`.
+
 ## Autores y Versión
 
 - **Asignatura:** Desarrollo Fullstack 3
-- **Versión del Proyecto:** 2.0.0
+- **Versión del Proyecto:** 3.0.0

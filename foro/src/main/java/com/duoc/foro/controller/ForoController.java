@@ -16,7 +16,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/foro")
-@CrossOrigin(origins = "*")
 public class ForoController {
 
     private final ForoService foroService;
@@ -25,7 +24,6 @@ public class ForoController {
         this.foroService = foroService;
     }
 
-    // --- CATEGORIAS ---
     @GetMapping("/categorias")
     public List<Categoria> obtenerCategorias() {
         return foroService.listarCategorias();
@@ -37,7 +35,6 @@ public class ForoController {
         return foroService.crearCategoria(categoria);
     }
 
-    // --- PUBLICACIONES ---
     @GetMapping("/publicaciones")
     public List<Publicacion> obtenerPublicaciones() {
         return foroService.listarPublicaciones();
@@ -60,20 +57,19 @@ public class ForoController {
         return foroService.buscarPorTitulo(q);
     }
 
-    @PreAuthorize("hasAnyAuthority('ADMIN', 'USUARIO')")
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'MODERADOR', 'USUARIO')")
     @PostMapping("/publicaciones")
     public Publicacion crearPublicacion(@Valid @RequestBody Publicacion publicacion) {
         return foroService.crearPublicacion(publicacion);
     }
 
-    @PreAuthorize("hasAnyAuthority('ADMIN', 'USUARIO')")
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'MODERADOR', 'USUARIO')")
     @PutMapping("/publicaciones/{id}")
     public ResponseEntity<Publicacion> actualizarPublicacion(@PathVariable Long id, @Valid @RequestBody Publicacion publicacion) {
         Publicacion actualizada = foroService.actualizarPublicacion(id, publicacion);
         return actualizada != null ? ResponseEntity.ok(actualizada) : ResponseEntity.notFound().build();
     }
 
-    // --- MODERAR PUBLICACIONES ---
     @PreAuthorize("hasAnyAuthority('ADMIN', 'MODERADOR')")
     @PutMapping("/publicaciones/{id}/estado")
     public ResponseEntity<ApiResponse<Publicacion>> moderarPublicacion(@PathVariable Long id, @RequestParam String estado) {
@@ -102,19 +98,18 @@ public class ForoController {
         return ResponseEntity.noContent().build();
     }
 
-    // --- COMENTARIOS ---
     @GetMapping("/comentarios/publicacion/{idPublicacion}")
     public List<Comentario> obtenerComentariosPorPublicacion(@PathVariable Long idPublicacion) {
         return foroService.listarComentariosPorPublicacion(idPublicacion);
     }
 
-    @PreAuthorize("hasAnyAuthority('ADMIN', 'USUARIO')")
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'MODERADOR', 'USUARIO')")
     @PostMapping("/comentarios")
     public Comentario crearComentario(@Valid @RequestBody Comentario comentario) {
         return foroService.crearComentario(comentario);
     }
 
-    @PreAuthorize("hasAnyAuthority('ADMIN', 'USUARIO')")
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'MODERADOR', 'USUARIO')")
     @PutMapping("/comentarios/{id}")
     public ResponseEntity<Comentario> actualizarComentario(@PathVariable Long id, @Valid @RequestBody Comentario comentario) {
         Comentario actualizado = foroService.actualizarComentario(id, comentario);

@@ -9,7 +9,7 @@
         </div>
 
         @if (mensaje) {
-          <div class="alert py-2 small" [class.alert-danger]="esError" [class.alert-success]="!esError">
+          <div class="alert py-2 small" [class.alert-danger]="esError" [class.alert-success]="!esError" role="alert">
             {{ mensaje }}
           </div>
         }

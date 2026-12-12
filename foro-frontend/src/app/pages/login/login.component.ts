@@ -6,19 +6,17 @@ import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-login',
-  standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterLink],
   templateUrl: './login.component.html'
 })
 export class LoginComponent {
-  private fb = inject(FormBuilder);
-  private authService = inject(AuthService);
-  private router = inject(Router);
-
+  private readonly fb = inject(FormBuilder);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
   mensajeError = '';
 
   form = this.fb.nonNullable.group({
-    identificador: ['', [Validators.required, Validators.minLength(3)]],
+    identificador: ['', [Validators.required, Validators.pattern(/^(?:[A-Za-z0-9_]{4,25}|[^\s@]+@[^\s@]+\.[^\s@]+)$/)]],
     password: ['', [Validators.required]]
   });
 
@@ -30,12 +28,9 @@ export class LoginComponent {
     }
 
     const { identificador, password } = this.form.getRawValue();
-    const res = this.authService.login(identificador.trim(), password);
-
-    if (res.exito) {
-      this.router.navigate(['/foro']);
-    } else {
-      this.mensajeError = res.mensaje;
-    }
+    this.authService.login(identificador.trim(), password).subscribe({
+      next: () => void this.router.navigate(['/foro']),
+      error: (error: Error) => this.mensajeError = error.message
+    });
   }
 }
