@@ -70,9 +70,9 @@ INSERT INTO ROL (NOMBRE, DESCRIPCION) VALUES ('USUARIO', 'Usuario registrado que
 INSERT INTO ROL (NOMBRE, DESCRIPCION) VALUES ('MODERADOR', 'Encargado de revisar normas y banear contenido inapropiado');
 
 -- USUARIOS
-INSERT INTO USUARIO (USERNAME, EMAIL, PASSWORD, ACTIVO, ID_ROL) VALUES ('cmiranda_admin', 'carolina@duoc.cl', 'Admin123*', 1, 1);
-INSERT INTO USUARIO (USERNAME, EMAIL, PASSWORD, ACTIVO, ID_ROL) VALUES ('sofia_dev', 'sofia@correo.cl', 'User123*', 1, 2);
-INSERT INTO USUARIO (USERNAME, EMAIL, PASSWORD, ACTIVO, ID_ROL) VALUES ('victoria_mod', 'victoria@correo.cl', 'Mod123*', 1, 3);
+INSERT INTO USUARIO (USERNAME, EMAIL, PASSWORD, ACTIVO, ID_ROL) VALUES ('cmiranda_admin', 'carolina@duoc.cl', '$2a$12$s0VnkiF1QUOvRP9u8jY6oOVDzHsGawLghlniDpw00qDqrL0812Rwu', 1, 1);
+INSERT INTO USUARIO (USERNAME, EMAIL, PASSWORD, ACTIVO, ID_ROL) VALUES ('sofia_dev', 'sofia@correo.cl', '$2a$12$LqljFNGa07XihHUDCqA5JuTPqqKo2hLr4uAS0H5wJKKB75h9cBDIG', 1, 2);
+INSERT INTO USUARIO (USERNAME, EMAIL, PASSWORD, ACTIVO, ID_ROL) VALUES ('victoria_mod', 'victoria@correo.cl', '$2a$12$sGdw/lxB5IhVdauYjc95Cu74U85qxBU0EzledBUUzbv.jdkaJDJV6', 1, 3);
 
 -- CATEGORIAS
 INSERT INTO CATEGORIA (NOMBRE, DESCRIPCION) VALUES ('Arquitectura y Microservicios', 'Debates sobre Spring Boot, Docker, Kubernetes y diseño distribuido');

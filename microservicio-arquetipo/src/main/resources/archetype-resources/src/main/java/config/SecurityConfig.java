@@ -12,6 +12,8 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -57,7 +59,7 @@ public class SecurityConfig {
                     "SELECT u.USERNAME, u.PASSWORD, u.ACTIVO, r.NOMBRE AS ROL " +
                         "FROM USUARIO u JOIN ROL r ON r.ID_ROL = u.ID_ROL WHERE u.USERNAME = ?",
                     (resultSet, rowNumber) -> User.withUsername(resultSet.getString("USERNAME"))
-                        .password("{noop}" + resultSet.getString("PASSWORD"))
+                        .password(resultSet.getString("PASSWORD"))
                         .authorities(resultSet.getString("ROL"))
                         .disabled(resultSet.getInt("ACTIVO") != 1)
                         .build(),
@@ -67,5 +69,10 @@ public class SecurityConfig {
                 throw new UsernameNotFoundException("Usuario no encontrado: " + username, exception);
             }
         };
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
     }
 }

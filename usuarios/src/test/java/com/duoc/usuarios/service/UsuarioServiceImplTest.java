@@ -9,11 +9,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +34,9 @@ class UsuarioServiceImplTest {
 
     @Mock
     private RolRepository rolRepository;
+
+    @Spy
+    private PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @InjectMocks
     private UsuarioServiceImpl usuarioService;
@@ -81,6 +87,7 @@ class UsuarioServiceImplTest {
         rolUsuario.setNombre("USUARIO");
         Usuario usuario = new Usuario();
         usuario.setUsername("nuevo");
+        usuario.setPassword("secreto");
         usuario.setRol(new Rol());
         usuario.setActivo(0);
         when(rolRepository.findByNombre("USUARIO")).thenReturn(Optional.of(rolUsuario));
@@ -89,6 +96,7 @@ class UsuarioServiceImplTest {
         assertSame(usuario, usuarioService.crearUsuario(usuario));
         assertSame(rolUsuario, usuario.getRol());
         assertEquals(1, usuario.getActivo());
+        assertTrue(passwordEncoder.matches("secreto", usuario.getPassword()));
     }
 
     @Test
@@ -119,7 +127,7 @@ class UsuarioServiceImplTest {
         assertNotNull(resultado);
         assertEquals("nuevo", resultado.getUsername());
         assertEquals("nuevo@correo.com", resultado.getEmail());
-        assertEquals("654321", resultado.getPassword());
+        assertTrue(passwordEncoder.matches("654321", resultado.getPassword()));
         assertEquals(0, resultado.getActivo());
         assertEquals(2L, resultado.getRol().getIdRol());
     }
@@ -160,7 +168,7 @@ class UsuarioServiceImplTest {
 
         assertEquals("caro", resultado.getUsername());
         assertEquals("nuevo@example.com", resultado.getEmail());
-        assertEquals("nuevo-secreto", resultado.getPassword());
+        assertTrue(passwordEncoder.matches("nuevo-secreto", resultado.getPassword()));
         assertEquals(1, resultado.getActivo());
         assertSame(rolUsuario, resultado.getRol());
     }
@@ -190,8 +198,9 @@ class UsuarioServiceImplTest {
     void loginConCredencialesValidasYActivoRetornaUsuario() {
         Usuario usuario = new Usuario();
         usuario.setUsername("caro");
+        usuario.setPassword(passwordEncoder.encode("secreto"));
         usuario.setActivo(1);
-        when(usuarioRepository.findByUsernameAndPassword("caro", "secreto")).thenReturn(Optional.of(usuario));
+        when(usuarioRepository.findByUsername("caro")).thenReturn(Optional.of(usuario));
 
         Optional<Usuario> resultado = usuarioService.login("caro", "secreto");
 
@@ -203,15 +212,20 @@ class UsuarioServiceImplTest {
     void loginConUsuarioInactivoRetornaVacio() {
         Usuario usuario = new Usuario();
         usuario.setUsername("caro");
+        usuario.setPassword(passwordEncoder.encode("secreto"));
         usuario.setActivo(0);
-        when(usuarioRepository.findByUsernameAndPassword("caro", "secreto")).thenReturn(Optional.of(usuario));
+        when(usuarioRepository.findByUsername("caro")).thenReturn(Optional.of(usuario));
 
         assertTrue(usuarioService.login("caro", "secreto").isEmpty());
     }
 
     @Test
     void loginConCredencialesInvalidasRetornaVacio() {
-        when(usuarioRepository.findByUsernameAndPassword("caro", "mal")).thenReturn(Optional.empty());
+        Usuario usuario = new Usuario();
+        usuario.setUsername("caro");
+        usuario.setPassword(passwordEncoder.encode("secreto"));
+        usuario.setActivo(1);
+        when(usuarioRepository.findByUsername("caro")).thenReturn(Optional.of(usuario));
 
         assertTrue(usuarioService.login("caro", "mal").isEmpty());
     }

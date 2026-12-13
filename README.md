@@ -136,9 +136,17 @@ FullStack3-Sumativa/
 ## Configuración de la Base de Datos (Oracle Cloud)
 
 1. Ejecuta `script_foro_bd.sql` en tu instancia de **Oracle Cloud Autonomous Database**.
-2. Coloca la carpeta local de la Wallet (`Wallet_DBSumativa`) dentro de `usuarios/`, `foro/` y `moderacion/`. Estas carpetas no se versionan.
-3. Verifica en `application.properties` de los tres microservicios la conexión al servicio `dbsumativa_high` en el puerto `1522`.
-4. La recuperación de contraseña es una demostración: valida que el correo esté registrado y muestra un aviso, pero no envía correos ni cambia la contraseña.
+2. Recibe la carpeta `Wallet_DBSumativa` por separado y cópiala en las tres raíces de los microservicios:
+   ```text
+   usuarios/Wallet_DBSumativa/
+   foro/Wallet_DBSumativa/
+   moderacion/Wallet_DBSumativa/
+   ```
+   Cada copia debe contener `tnsnames.ora` y `sqlnet.ora`. Estas carpetas no se versionan porque contienen configuración sensible.
+3. Si ejecutas los microservicios desde IntelliJ o VS Code, usa cada carpeta del módulo como directorio de trabajo. La ruta relativa `./Wallet_DBSumativa` debe apuntar a la copia correspondiente.
+4. Verifica en `application.properties` de los tres microservicios la conexión al servicio `dbsumativa_high` en el puerto `1522`.
+5. La recuperación de contraseña es una demostración: valida que el correo esté registrado y muestra un aviso, pero no envía correos ni cambia la contraseña.
+6. Si la base de datos ya contiene los usuarios de prueba, ejecuta únicamente las actualizaciones de contraseña del archivo `script_foro_bd.sql` antes de iniciar los microservicios. Los usuarios existentes deben usar los hashes BCrypt y no sus contraseñas en texto plano.
 
 ---
 

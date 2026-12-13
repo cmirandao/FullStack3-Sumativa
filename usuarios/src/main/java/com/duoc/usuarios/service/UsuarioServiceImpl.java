@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -22,9 +23,16 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     private final RolRepository rolRepository;
 
-    UsuarioServiceImpl(UsuarioRepository usuarioRepository, RolRepository rolRepository) {
+    private final PasswordEncoder passwordEncoder;
+
+    UsuarioServiceImpl(
+            UsuarioRepository usuarioRepository,
+            RolRepository rolRepository,
+            PasswordEncoder passwordEncoder
+    ) {
         this.usuarioRepository = usuarioRepository;
         this.rolRepository = rolRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -63,6 +71,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         usuario.setRol(rolRepository.findByNombre("USUARIO")
                 .orElseThrow(() -> new IllegalStateException("El rol USUARIO no está configurado")));
         usuario.setActivo(1);
+        usuario.setPassword(passwordEncoder.encode(usuario.getPassword()));
         return usuarioRepository.save(usuario);
     }
 
@@ -82,7 +91,7 @@ public class UsuarioServiceImpl implements UsuarioService {
             }
             existente.setEmail(usuario.getEmail());
             if (usuario.getPassword() != null && !usuario.getPassword().isBlank()) {
-                existente.setPassword(usuario.getPassword());
+                existente.setPassword(passwordEncoder.encode(usuario.getPassword()));
             }
             if (!esUsuario) {
                 if (usuario.getActivo() != null) {
@@ -106,8 +115,9 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     public Optional<Usuario> login(String username, String password) {
         log.info("Intento de inicio de sesión para el usuario: {}", username);
-        return usuarioRepository.findByUsernameAndPassword(username, password)
-                .or(() -> usuarioRepository.findByEmailAndPassword(username, password))
-                .filter(u -> u.getActivo() == 1);
+        return usuarioRepository.findByUsername(username)
+                .or(() -> usuarioRepository.findByEmail(username))
+                .filter(usuario -> usuario.getActivo() == 1)
+                .filter(usuario -> passwordEncoder.matches(password, usuario.getPassword()));
     }
 }
