@@ -10,6 +10,7 @@ public interface ForoService {
     // Categorias
     List<Categoria> listarCategorias();
     Categoria crearCategoria(Categoria categoria);
+    Long obtenerIdUsuario(String username);
 
     // Publicaciones
     List<Publicacion> listarPublicaciones();
@@ -22,6 +23,7 @@ public interface ForoService {
 
     // Comentarios
     List<Comentario> listarComentariosPorPublicacion(Long idPublicacion);
+    Optional<Comentario> obtenerComentarioPorId(Long id);
     Comentario crearComentario(Comentario comentario);
     Comentario actualizarComentario(Long id, Comentario comentario);
     void eliminarComentario(Long id);

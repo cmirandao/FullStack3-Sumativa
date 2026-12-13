@@ -7,6 +7,7 @@ import com.duoc.foro.repository.CategoriaRepository;
 import com.duoc.foro.repository.ComentarioRepository;
 import com.duoc.foro.repository.PublicacionRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -23,10 +24,14 @@ public class ForoServiceImpl implements ForoService {
 
     private final ComentarioRepository comentarioRepository;
 
-    ForoServiceImpl(CategoriaRepository categoriaRepository, PublicacionRepository publicacionRepository, ComentarioRepository comentarioRepository) {
+    private final JdbcTemplate jdbcTemplate;
+
+    ForoServiceImpl(CategoriaRepository categoriaRepository, PublicacionRepository publicacionRepository,
+                    ComentarioRepository comentarioRepository, JdbcTemplate jdbcTemplate) {
         this.categoriaRepository = categoriaRepository;
         this.publicacionRepository = publicacionRepository;
         this.comentarioRepository = comentarioRepository;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Override
@@ -39,6 +44,15 @@ public class ForoServiceImpl implements ForoService {
     public Categoria crearCategoria(Categoria categoria) {
         log.info("Creando nueva categoría: {}", categoria.getNombre());
         return categoriaRepository.save(categoria);
+    }
+
+    @Override
+    public Long obtenerIdUsuario(String username) {
+        return jdbcTemplate.queryForObject(
+                "SELECT ID_USUARIO FROM USUARIO WHERE USERNAME = ?",
+                Long.class,
+                username
+        );
     }
 
     @Override
@@ -94,6 +108,11 @@ public class ForoServiceImpl implements ForoService {
     public List<Comentario> listarComentariosPorPublicacion(Long idPublicacion) {
         log.info("Listando comentarios de la publicación ID: {}", idPublicacion);
         return comentarioRepository.findByIdPublicacion(idPublicacion);
+    }
+
+    @Override
+    public Optional<Comentario> obtenerComentarioPorId(Long id) {
+        return comentarioRepository.findById(Objects.requireNonNull(id, "id must not be null"));
     }
 
     @Override

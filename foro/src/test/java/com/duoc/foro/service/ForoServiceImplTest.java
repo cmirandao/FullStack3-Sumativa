@@ -6,6 +6,7 @@ import com.duoc.foro.model.Publicacion;
 import com.duoc.foro.repository.CategoriaRepository;
 import com.duoc.foro.repository.ComentarioRepository;
 import com.duoc.foro.repository.PublicacionRepository;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -31,6 +32,9 @@ class ForoServiceImplTest {
 
     @Mock
     private ComentarioRepository comentarioRepository;
+
+    @Mock
+    private JdbcTemplate jdbcTemplate;
 
     @InjectMocks
     private ForoServiceImpl foroService;
@@ -58,6 +62,17 @@ class ForoServiceImplTest {
 
         assertSame(categoria, resultado);
         verify(categoriaRepository).save(categoria);
+    }
+
+    @Test
+    void obtenerIdUsuarioBuscaPorNombreAutenticado() {
+        when(jdbcTemplate.queryForObject(
+                "SELECT ID_USUARIO FROM USUARIO WHERE USERNAME = ?",
+                Long.class,
+                "autora"
+        )).thenReturn(42L);
+
+        assertEquals(42L, foroService.obtenerIdUsuario("autora"));
     }
 
     @Test
@@ -162,6 +177,15 @@ class ForoServiceImplTest {
 
         assertEquals(1, resultado.size());
         verify(comentarioRepository).findByIdPublicacion(8L);
+    }
+
+    @Test
+    void obtenerComentarioPorIdRetornaOptional() {
+        Comentario comentario = new Comentario();
+        comentario.setIdComentario(7L);
+        when(comentarioRepository.findById(7L)).thenReturn(Optional.of(comentario));
+
+        assertEquals(Optional.of(comentario), foroService.obtenerComentarioPorId(7L));
     }
 
     @Test

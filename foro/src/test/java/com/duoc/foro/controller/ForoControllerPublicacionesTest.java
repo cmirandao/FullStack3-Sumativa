@@ -23,7 +23,7 @@ import java.util.Optional;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -123,18 +123,27 @@ class ForoControllerPublicacionesTest {
     @Test
     @WithMockUser(authorities = "USUARIO")
     void crearPublicacionComoUsuarioRetornaOk() throws Exception {
-        given(foroService.crearPublicacion(any(Publicacion.class))).willReturn(publicacionValida());
+        given(foroService.obtenerIdUsuario("user")).willReturn(42L);
+        given(foroService.crearPublicacion(any(Publicacion.class)))
+                .willAnswer(invocation -> invocation.getArgument(0));
+        Publicacion enviada = publicacionValida();
+        enviada.setIdUsuario(999L);
 
         mockMvc.perform(post("/api/foro/publicaciones")
                         .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
-                        .content(Objects.requireNonNull(objectMapper.writeValueAsString(publicacionValida()))))
+                        .content(Objects.requireNonNull(objectMapper.writeValueAsString(enviada))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.titulo").value("Titulo valido"));
+                .andExpect(jsonPath("$.titulo").value("Titulo valido"))
+                .andExpect(jsonPath("$.idUsuario").value(42));
+
+        verify(foroService).crearPublicacion(argThat(publicacion -> publicacion.getIdUsuario().equals(42L)));
     }
 
     @Test
     @WithMockUser(authorities = "USUARIO")
     void actualizarPublicacionExistenteRetornaOk() throws Exception {
+        given(foroService.obtenerIdUsuario("user")).willReturn(99L);
+        given(foroService.obtenerPublicacionPorId(10L)).willReturn(Optional.of(publicacionValida()));
         given(foroService.actualizarPublicacion(eq(10L), any(Publicacion.class))).willReturn(publicacionValida());
 
         mockMvc.perform(put("/api/foro/publicaciones/10")
@@ -147,12 +156,26 @@ class ForoControllerPublicacionesTest {
     @Test
     @WithMockUser(authorities = "USUARIO")
     void actualizarPublicacionInexistenteRetornaNotFound() throws Exception {
-        given(foroService.actualizarPublicacion(eq(99L), any(Publicacion.class))).willReturn(null);
-
         mockMvc.perform(put("/api/foro/publicaciones/99")
                         .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
                         .content(Objects.requireNonNull(objectMapper.writeValueAsString(publicacionValida()))))
                 .andExpect(status().isNotFound());
+
+        verify(foroService, never()).actualizarPublicacion(eq(99L), any(Publicacion.class));
+    }
+
+    @Test
+    @WithMockUser(authorities = "USUARIO")
+    void usuarioNoPuedeEditarPublicacionAjena() throws Exception {
+        given(foroService.obtenerIdUsuario("user")).willReturn(42L);
+        given(foroService.obtenerPublicacionPorId(10L)).willReturn(Optional.of(publicacionValida()));
+
+        mockMvc.perform(put("/api/foro/publicaciones/10")
+                        .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                        .content(Objects.requireNonNull(objectMapper.writeValueAsString(publicacionValida()))))
+                .andExpect(status().isForbidden());
+
+        verify(foroService, never()).actualizarPublicacion(eq(10L), any(Publicacion.class));
     }
 
     @Test
@@ -176,15 +199,21 @@ class ForoControllerPublicacionesTest {
     @Test
     @WithMockUser(authorities = "USUARIO")
     void crearYActualizarComentarioRetornaOk() throws Exception {
-        given(foroService.crearComentario(any(Comentario.class))).willReturn(comentarioValido());
+        given(foroService.obtenerIdUsuario("user")).willReturn(99L);
+        given(foroService.crearComentario(any(Comentario.class)))
+                .willAnswer(invocation -> invocation.getArgument(0));
+        given(foroService.obtenerComentarioPorId(7L)).willReturn(Optional.of(comentarioValido()));
         given(foroService.actualizarComentario(eq(7L), any(Comentario.class))).willReturn(comentarioValido());
-        given(foroService.actualizarComentario(eq(77L), any(Comentario.class))).willReturn(null);
+        Comentario enviado = comentarioValido();
+        enviado.setIdUsuario(999L);
 
         mockMvc.perform(post("/api/foro/comentarios")
                         .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
-                        .content(Objects.requireNonNull(objectMapper.writeValueAsString(comentarioValido()))))
+                        .content(Objects.requireNonNull(objectMapper.writeValueAsString(enviado))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.contenido").value("Buen aporte"));
+                .andExpect(jsonPath("$.contenido").value("Buen aporte"))
+                .andExpect(jsonPath("$.idUsuario").value(99));
+        verify(foroService).crearComentario(argThat(comentario -> comentario.getIdUsuario().equals(99L)));
 
         mockMvc.perform(put("/api/foro/comentarios/7")
                         .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
@@ -192,10 +221,25 @@ class ForoControllerPublicacionesTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.idComentario").value(7));
 
+        given(foroService.obtenerComentarioPorId(77L)).willReturn(Optional.empty());
         mockMvc.perform(put("/api/foro/comentarios/77")
                         .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
                         .content(Objects.requireNonNull(objectMapper.writeValueAsString(comentarioValido()))))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(authorities = "USUARIO")
+    void usuarioNoPuedeEditarComentarioAjeno() throws Exception {
+        given(foroService.obtenerIdUsuario("user")).willReturn(42L);
+        given(foroService.obtenerComentarioPorId(7L)).willReturn(Optional.of(comentarioValido()));
+
+        mockMvc.perform(put("/api/foro/comentarios/7")
+                        .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                        .content(Objects.requireNonNull(objectMapper.writeValueAsString(comentarioValido()))))
+                .andExpect(status().isForbidden());
+
+        verify(foroService, never()).actualizarComentario(eq(7L), any(Comentario.class));
     }
 
     @Test

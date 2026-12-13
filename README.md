@@ -14,7 +14,7 @@ El sistema se compone de microservicios desacoplados, un arquetipo base, el fron
    - Gestión de perfiles, roles y control de acceso (`ADMIN`, `MODERADOR`, `USUARIO`).
    - Autenticación (`POST /api/usuarios/login`), soporte de Basic Auth en `SecurityConfig`, protección de credenciales (`password` solo escritura) y respuestas estandarizadas con el **Patrón Builder** (`ApiResponse.Builder`).
 3. **`foro` (Puerto `8082`)**:
-   - Administración de categorías, publicaciones, búsqueda y comentarios.
+   - Administración de categorías, publicaciones, búsqueda y comentarios. El autor se obtiene de la identidad autenticada al crear contenido, y los usuarios solo pueden editar sus propias publicaciones y comentarios; `ADMIN` y `MODERADOR` conservan sus permisos de gestión.
 4. **`moderacion` (Puerto `8083`)**:
    - Baneo y restauración de publicaciones y comentarios.
    - API REST protegida por HTTP Basic y roles `ADMIN` y `MODERADOR`; comparte Oracle Cloud con `usuarios` y `foro`.

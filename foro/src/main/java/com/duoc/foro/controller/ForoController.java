@@ -6,11 +6,14 @@ import com.duoc.foro.model.Publicacion;
 import com.duoc.foro.service.ForoService;
 import jakarta.validation.Valid;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/foro")
@@ -57,13 +60,26 @@ public class ForoController {
 
     @PreAuthorize("hasAnyAuthority('ADMIN', 'MODERADOR', 'USUARIO')")
     @PostMapping("/publicaciones")
-    public Publicacion crearPublicacion(@Valid @RequestBody Publicacion publicacion) {
+    public Publicacion crearPublicacion(@Valid @RequestBody Publicacion publicacion, Authentication authentication) {
+        publicacion.setIdUsuario(foroService.obtenerIdUsuario(authentication.getName()));
         return foroService.crearPublicacion(publicacion);
     }
 
     @PreAuthorize("hasAnyAuthority('ADMIN', 'MODERADOR', 'USUARIO')")
     @PutMapping("/publicaciones/{id}")
-    public ResponseEntity<Publicacion> actualizarPublicacion(@PathVariable Long id, @Valid @RequestBody Publicacion publicacion) {
+    public ResponseEntity<Publicacion> actualizarPublicacion(@PathVariable Long id,
+                                                              @Valid @RequestBody Publicacion publicacion,
+                                                              Authentication authentication) {
+        if (esUsuario(authentication)) {
+            Publicacion existente = foroService.obtenerPublicacionPorId(id).orElse(null);
+            if (existente == null) {
+                return ResponseEntity.notFound().build();
+            }
+            if (!Objects.equals(existente.getIdUsuario(),
+                    foroService.obtenerIdUsuario(authentication.getName()))) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
+        }
         Publicacion actualizada = foroService.actualizarPublicacion(id, publicacion);
         return actualizada != null ? ResponseEntity.ok(actualizada) : ResponseEntity.notFound().build();
     }
@@ -82,13 +98,26 @@ public class ForoController {
 
     @PreAuthorize("hasAnyAuthority('ADMIN', 'MODERADOR', 'USUARIO')")
     @PostMapping("/comentarios")
-    public Comentario crearComentario(@Valid @RequestBody Comentario comentario) {
+    public Comentario crearComentario(@Valid @RequestBody Comentario comentario, Authentication authentication) {
+        comentario.setIdUsuario(foroService.obtenerIdUsuario(authentication.getName()));
         return foroService.crearComentario(comentario);
     }
 
     @PreAuthorize("hasAnyAuthority('ADMIN', 'MODERADOR', 'USUARIO')")
     @PutMapping("/comentarios/{id}")
-    public ResponseEntity<Comentario> actualizarComentario(@PathVariable Long id, @Valid @RequestBody Comentario comentario) {
+    public ResponseEntity<Comentario> actualizarComentario(@PathVariable Long id,
+                                                            @Valid @RequestBody Comentario comentario,
+                                                            Authentication authentication) {
+        if (esUsuario(authentication)) {
+            Comentario existente = foroService.obtenerComentarioPorId(id).orElse(null);
+            if (existente == null) {
+                return ResponseEntity.notFound().build();
+            }
+            if (!Objects.equals(existente.getIdUsuario(),
+                    foroService.obtenerIdUsuario(authentication.getName()))) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
+        }
         Comentario actualizado = foroService.actualizarComentario(id, comentario);
         return actualizado != null ? ResponseEntity.ok(actualizado) : ResponseEntity.notFound().build();
     }
@@ -98,5 +127,10 @@ public class ForoController {
     public ResponseEntity<Void> eliminarComentario(@PathVariable Long id) {
         foroService.eliminarComentario(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private boolean esUsuario(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("USUARIO"));
     }
 }

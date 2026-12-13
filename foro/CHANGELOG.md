@@ -7,6 +7,12 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ---
 
+## [No publicado]
+
+### Seguridad
+- La creación de publicaciones y comentarios asigna el autor desde la identidad autenticada, ignorando `idUsuario` enviado por el cliente.
+- Los usuarios solo pueden editar sus propias publicaciones y comentarios; `ADMIN` y `MODERADOR` conservan sus permisos existentes.
+
 ## [2.0.0] - 2026-12-12
 
 ### Agregado

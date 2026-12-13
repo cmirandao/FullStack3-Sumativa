@@ -30,7 +30,6 @@ public class Comentario {
     @Column(name = "ID_PUBLICACION", nullable = false)
     private Long idPublicacion;
 
-    @NotNull(message = "Debe indicar el ID del usuario")
     @Column(name = "ID_USUARIO", nullable = false)
     private Long idUsuario;
 

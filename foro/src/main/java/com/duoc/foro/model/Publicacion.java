@@ -32,7 +32,6 @@ public class Publicacion {
     @Column(name = "ESTADO", nullable = false)
     private String estado = "ACTIVO";
 
-    @NotNull(message = "Debe indicar el ID del usuario autor")
     @Column(name = "ID_USUARIO", nullable = false)
     private Long idUsuario;
 
