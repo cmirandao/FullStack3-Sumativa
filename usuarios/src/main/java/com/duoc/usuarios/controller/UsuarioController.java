@@ -18,7 +18,6 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/usuarios")
-@CrossOrigin(origins = "*")
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
@@ -27,7 +26,6 @@ public class UsuarioController {
         this.usuarioService = usuarioService;
     }
 
-    // --- ROLES (Solo Administradores pueden gestionar roles) ---
     @GetMapping("/roles")
     public List<Rol> obtenerRoles() {
         return usuarioService.listarRoles();
@@ -39,9 +37,6 @@ public class UsuarioController {
         return usuarioService.crearRol(rol);
     }
 
-    // --- USUARIOS ---
-
-    // Listar usuarios permitido para Administradores y Moderadores
     @PreAuthorize("hasAnyAuthority('ADMIN', 'MODERADOR')")
     @GetMapping
     public ResponseEntity<ApiResponse<List<Usuario>>> obtenerUsuarios() {
@@ -85,14 +80,13 @@ public class UsuarioController {
         return usuarioService.crearUsuario(usuario);
     }
 
-    @PreAuthorize("hasAnyAuthority('ADMIN', 'MODERADOR')")
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'MODERADOR', 'USUARIO')")
     @PutMapping("/{id}")
-    public ResponseEntity<Usuario> actualizarUsuario(@PathVariable Long id, @Valid @RequestBody Usuario usuario) {
+    public ResponseEntity<Usuario> actualizarUsuario(@PathVariable Long id, @RequestBody Usuario usuario) {
         Usuario actualizado = usuarioService.actualizarUsuario(id, usuario);
         return actualizado != null ? ResponseEntity.ok(actualizado) : ResponseEntity.notFound().build();
     }
 
-    // Solo el ADMIN puede eliminar usuarios
     @PreAuthorize("hasAuthority('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarUsuario(@PathVariable Long id) {
@@ -100,7 +94,6 @@ public class UsuarioController {
         return ResponseEntity.noContent().build();
     }
 
-    // --- LOGIN (Libre para autenticarse) ---
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<Object>> iniciarSesion(@Valid @RequestBody LoginRequest request) {
         Optional<Usuario> usuarioOpt = usuarioService.login(request.getUsername(), request.getPassword());

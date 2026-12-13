@@ -1,172 +1,166 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { BehaviorSubject, Observable, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { Categoria, Comentario, Publicacion } from '../models/foro.model';
+import { AuthService } from './auth.service';
 
-@Injectable({
-  providedIn: 'root'
-})
+interface CategoriaApi {
+  idCategoria: number;
+  nombre: string;
+  descripcion: string;
+}
+
+interface PublicacionApi {
+  idPublicacion: number;
+  titulo: string;
+  contenido: string;
+  fechaCreacion: string | number[];
+  estado: 'ACTIVO' | 'BANEADO';
+  idUsuario: number;
+  categoria: CategoriaApi;
+}
+
+interface ComentarioApi {
+  idComentario: number;
+  idPublicacion: number;
+  idUsuario: number;
+  contenido: string;
+  fechaComentario: string | number[];
+  estado: 'ACTIVO' | 'BANEADO';
+}
+
+export interface FiltroPublicaciones {
+  idCategoria?: number;
+  q?: string;
+}
+
+@Injectable({ providedIn: 'root' })
 export class ForoService {
-  readonly categorias: Categoria[] = [
-    {
-      idCategoria: 1,
-      nombre: 'Arquitectura y Microservicios',
-      descripcion: 'Spring Boot, diseño de servicios, patrones y escalabilidad.',
-      icono: 'bi-diagram-3'
-    },
-    {
-      idCategoria: 2,
-      nombre: 'Frontend y UI/UX',
-      descripcion: 'Angular, componentes, estilos oscuros sobrios y diseño adaptable.',
-      icono: 'bi-window-stack'
-    },
-    {
-      idCategoria: 3,
-      nombre: 'Bases de Datos y Cloud',
-      descripcion: 'Oracle Cloud, consultas SQL, wallets, Docker y despliegue.',
-      icono: 'bi-database-gear'
-    },
-    {
-      idCategoria: 4,
-      nombre: 'Seguridad y Buenas Prácticas',
-      descripcion: 'Control de roles, validaciones, autenticación y calidad de código.',
-      icono: 'bi-shield-lock'
-    },
-    {
-      idCategoria: 5,
-      nombre: 'Comunidad y Dudas Generales',
-      descripcion: 'Consultas de cursado, organización de proyectos y consejos.',
-      icono: 'bi-chat-dots'
-    }
-  ];
-
-  private publicacionesIniciales: Publicacion[] = [
-    {
-      idPublicacion: 101,
-      idCategoria: 1,
-      titulo: '¿Cómo estructurar respuestas consistentes en microservicios REST?',
-      contenido: 'Compartamos enfoques limpios para estandarizar las respuestas JSON entre servicios sin repetir código.',
-      autor: 'cmiranda_admin',
-      fechaCreacion: '2026-11-20 18:30',
-      estado: 'ACTIVO',
-      comentarios: [
-        {
-          idComentario: 1,
-          idPublicacion: 101,
-          autor: 'sofia_dev',
-          contenido: 'Usar una estructura envolvente con estado, mensaje y datos ayuda mucho a predecir la respuesta.',
-          fechaCreacion: '2026-11-20 19:05',
-          estado: 'ACTIVO'
-        }
-      ]
-    },
-    {
-      idPublicacion: 102,
-      idCategoria: 2,
-      titulo: 'Paletas oscuras cómodas para sesiones largas de programación',
-      contenido: 'Evitar blancos puros y acentos saturados reduce bastante el cansancio visual al revisar código o foros.',
-      autor: 'sofia_dev',
-      fechaCreacion: '2026-11-21 10:15',
-      estado: 'ACTIVO',
-      comentarios: []
-    },
-    {
-      idPublicacion: 103,
-      idCategoria: 5,
-      titulo: 'Publicación de prueba marcada para moderación',
-      contenido: 'Ejemplo de hilo con contenido fuera de contexto para demostrar el flujo de baneo y restauración.',
-      autor: 'sofia_dev',
-      fechaCreacion: '2026-11-21 16:40',
-      estado: 'BANEADO',
-      comentarios: [
-        {
-          idComentario: 2,
-          idPublicacion: 103,
-          autor: 'victoria_mod',
-          contenido: 'Hilo ocultado/baneado por moderación como ejemplo de control de normas.',
-          fechaCreacion: '2026-11-21 17:00',
-          estado: 'ACTIVO'
-        }
-      ]
-    }
-  ];
-
-  private publicacionesSubject = new BehaviorSubject<Publicacion[]>(this.publicacionesIniciales);
-  publicaciones$: Observable<Publicacion[]> = this.publicacionesSubject.asObservable();
+  private readonly http = inject(HttpClient);
+  private readonly authService = inject(AuthService);
+  private readonly baseUrl = environment.foroApiUrl;
+  private readonly publicacionesSubject = new BehaviorSubject<Publicacion[]>([]);
+  readonly publicaciones$: Observable<Publicacion[]> = this.publicacionesSubject.asObservable();
+  categorias: Categoria[] = [];
+  private filtroActual: FiltroPublicaciones = {};
 
   get publicacionesActuales(): Publicacion[] {
     return this.publicacionesSubject.value;
   }
 
-  obtenerCategoriaPorId(idCategoria: number): Categoria | undefined {
-    return this.categorias.find(c => c.idCategoria === idCategoria);
+  cargarCategorias(): Observable<Categoria[]> {
+    return this.http.get<CategoriaApi[]>(`${this.baseUrl}/categorias`).pipe(
+      map(categorias => categorias.map(categoria => ({
+        ...categoria,
+        icono: this.iconoCategoria(categoria.idCategoria)
+      }))),
+      tap(categorias => this.categorias = categorias)
+    );
   }
 
-  crearPublicacion(datos: { idCategoria: number; titulo: string; contenido: string; autor: string }): void {
-    const actual = this.publicacionesActuales;
-    const maxId = actual.reduce((acc, p) => Math.max(acc, p.idPublicacion), 100);
-    const nueva: Publicacion = {
-      idPublicacion: maxId + 1,
-      idCategoria: datos.idCategoria,
+  cargarPublicaciones(filtro?: FiltroPublicaciones): Observable<Publicacion[]> {
+    if (filtro) {
+      this.filtroActual = filtro;
+    }
+    let url = `${this.baseUrl}/publicaciones`;
+    let params = new HttpParams();
+    if (this.filtroActual.q?.trim()) {
+      url = `${this.baseUrl}/publicaciones/buscar`;
+      params = params.set('q', this.filtroActual.q.trim());
+    } else if (this.filtroActual.idCategoria !== undefined) {
+      url = `${this.baseUrl}/publicaciones/categoria/${this.filtroActual.idCategoria}`;
+    }
+
+    return this.http.get<PublicacionApi[]>(url, { params }).pipe(
+      switchMap(publicaciones => publicaciones.length
+        ? forkJoin(publicaciones.map(publicacion => this.cargarComentarios(publicacion)))
+        : of([])),
+      tap(publicaciones => this.publicacionesSubject.next(publicaciones))
+    );
+  }
+
+  obtenerCategoriaPorId(idCategoria: number): Categoria | undefined {
+    return this.categorias.find(categoria => categoria.idCategoria === idCategoria);
+  }
+
+  crearPublicacion(datos: { idCategoria: number; titulo: string; contenido: string }): Observable<Publicacion[]> {
+    const usuario = this.authService.usuarioActual;
+    if (!usuario) {
+      throw new Error('Inicia sesión para publicar.');
+    }
+    return this.http.post<PublicacionApi>(`${this.baseUrl}/publicaciones`, {
       titulo: datos.titulo.trim(),
       contenido: datos.contenido.trim(),
-      autor: datos.autor,
-      fechaCreacion: this.fechaActual(),
       estado: 'ACTIVO',
+      idUsuario: usuario.idUsuario,
+      categoria: { idCategoria: datos.idCategoria }
+    }).pipe(switchMap(() => this.cargarPublicaciones(this.filtroActual)));
+  }
+
+  agregarComentario(idPublicacion: number, contenido: string): Observable<Publicacion[]> {
+    const usuario = this.authService.usuarioActual;
+    if (!usuario) {
+      throw new Error('Inicia sesión para comentar.');
+    }
+    return this.http.post<ComentarioApi>(`${this.baseUrl}/comentarios`, {
+      idPublicacion,
+      idUsuario: usuario.idUsuario,
+      contenido: contenido.trim(),
+      estado: 'ACTIVO'
+    }).pipe(switchMap(() => this.cargarPublicaciones(this.filtroActual)));
+  }
+
+  private cargarComentarios(publicacion: PublicacionApi): Observable<Publicacion> {
+    return this.http.get<ComentarioApi[]>(
+      `${this.baseUrl}/comentarios/publicacion/${publicacion.idPublicacion}`
+    ).pipe(
+      map(comentarios => ({
+        ...this.mapPublicacion(publicacion),
+        comentarios: comentarios.map(comentario => this.mapComentario(comentario))
+      }))
+    );
+  }
+
+  private mapPublicacion(publicacion: PublicacionApi): Publicacion {
+    return {
+      idPublicacion: publicacion.idPublicacion,
+      idCategoria: publicacion.categoria.idCategoria,
+      titulo: publicacion.titulo,
+      contenido: publicacion.contenido,
+      autor: this.nombreUsuario(publicacion.idUsuario),
+      fechaCreacion: this.formatearFecha(publicacion.fechaCreacion),
+      estado: publicacion.estado,
       comentarios: []
     };
-    this.publicacionesSubject.next([nueva, ...actual]);
   }
 
-  agregarComentario(idPublicacion: number, autor: string, contenido: string): void {
-    const actualizadas = this.publicacionesActuales.map(pub => {
-      if (pub.idPublicacion !== idPublicacion) return pub;
-      const maxComId = pub.comentarios.reduce((acc, c) => Math.max(acc, c.idComentario), 0);
-      const nuevoComentario: Comentario = {
-        idComentario: maxComId + 1,
-        idPublicacion,
-        autor,
-        contenido: contenido.trim(),
-        fechaCreacion: this.fechaActual(),
-        estado: 'ACTIVO'
-      };
-      return {
-        ...pub,
-        comentarios: [...pub.comentarios, nuevoComentario]
-      };
-    });
-    this.publicacionesSubject.next(actualizadas);
+  private mapComentario(comentario: ComentarioApi): Comentario {
+    return {
+      idComentario: comentario.idComentario,
+      idPublicacion: comentario.idPublicacion,
+      autor: this.nombreUsuario(comentario.idUsuario),
+      contenido: comentario.contenido,
+      fechaCreacion: this.formatearFecha(comentario.fechaComentario),
+      estado: comentario.estado
+    };
   }
 
-  alternarBanPublicacion(idPublicacion: number): void {
-    const actualizadas = this.publicacionesActuales.map(pub => {
-      if (pub.idPublicacion !== idPublicacion) return pub;
-      return {
-        ...pub,
-        estado: pub.estado === 'ACTIVO' ? ('BANEADO' as const) : ('ACTIVO' as const)
-      };
-    });
-    this.publicacionesSubject.next(actualizadas);
+  private nombreUsuario(idUsuario: number): string {
+    const usuarioActual = this.authService.usuarioActual;
+    return usuarioActual?.idUsuario === idUsuario ? usuarioActual.username : `Usuario ${idUsuario}`;
   }
 
-  alternarBanComentario(idPublicacion: number, idComentario: number): void {
-    const actualizadas = this.publicacionesActuales.map(pub => {
-      if (pub.idPublicacion !== idPublicacion) return pub;
-      const comentariosActualizados = pub.comentarios.map(com => {
-        if (com.idComentario !== idComentario) return com;
-        return {
-          ...com,
-          estado: com.estado === 'ACTIVO' ? ('BANEADO' as const) : ('ACTIVO' as const)
-        };
-      });
-      return { ...pub, comentarios: comentariosActualizados };
-    });
-    this.publicacionesSubject.next(actualizadas);
+  private formatearFecha(fecha: string | number[]): string {
+    if (typeof fecha === 'string') {
+      return fecha.replace('T', ' ').slice(0, 16);
+    }
+    const [year, month, day, hour = 0, minute = 0] = fecha;
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')} ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
   }
 
-  private fechaActual(): string {
-    const ahora = new Date();
-    const fecha = ahora.toISOString().slice(0, 10);
-    const hora = ahora.toTimeString().slice(0, 5);
-    return `${fecha} ${hora}`;
+  private iconoCategoria(idCategoria: number): string {
+    const iconos = ['bi-diagram-3', 'bi-cloud', 'bi-window-stack', 'bi-database-gear', 'bi-chat-dots'];
+    return iconos[idCategoria - 1] ?? 'bi-chat-dots';
   }
 }

@@ -19,13 +19,12 @@
         }
 
         <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
-          <div class="mb-3">
-            <label class="form-label small">Nombre completo</label>
-            <input type="text" class="form-control" formControlName="nombreCompleto" />
-            @if (form.controls.nombreCompleto.touched && form.controls.nombreCompleto.invalid) {
-              <div class="text-danger small mt-1">Mínimo 3 caracteres.</div>
-            }
-          </div>
+          @if (authService.usuarioActual; as usuario) {
+            <div class="mb-3">
+              <label class="form-label small">Nombre de usuario</label>
+              <input type="text" class="form-control" [value]="usuario.username" readonly />
+            </div>
+          }
 
           <div class="mb-3">
             <label class="form-label small">Correo electrónico</label>
@@ -40,10 +39,7 @@
             <input type="password" class="form-control" formControlName="nuevaPassword" placeholder="Déjala vacía si no deseas cambiarla" />
             @if (pw.touched && pw.value && pw.invalid) {
               <ul class="list-unstyled text-danger small mt-2 mb-0">
-                @if (pw.errors?.['minlength']) { <li>• Mínimo 8 caracteres.</li> }
-                @if (pw.errors?.['maxlength']) { <li>• Máximo 24 caracteres.</li> }
-                @if (pw.errors?.['letraNumero']) { <li>• Debe incluir letras y números.</li> }
-                @if (pw.errors?.['caracterEspecial']) { <li>• Debe incluir al menos un carácter especial.</li> }
+                <li>• Usa entre 8 y 24 caracteres, con letras, números y un carácter especial.</li>
               </ul>
             }
           </div>

@@ -1,10 +1,9 @@
 <div class="container py-4">
-  <!-- Encabezado y búsqueda -->
   <div class="row g-3 align-items-center mb-4">
     <div class="col-12 col-md-7">
       <h1 class="h3 mb-1">Comunidad y Debates</h1>
       <p class="text-muted-soft small mb-0">
-        Explora las 5 categorías temáticas, filtra hilos y participa en la conversación.
+        Explora las {{ foroService.categorias.length }} categorías temáticas, filtra hilos y participa en la conversación.
       </p>
     </div>
     <div class="col-12 col-md-5">
@@ -16,13 +15,13 @@
           type="text"
           class="form-control"
           [(ngModel)]="textoBusqueda"
-          placeholder="Buscar temas por título, contenido o autor..."
+          (ngModelChange)="buscarPublicaciones()"
+          placeholder="Buscar publicaciones por título..."
         />
       </div>
     </div>
   </div>
 
-  <!-- Filtro de las 5 categorías -->
   <div class="d-flex flex-wrap gap-2 mb-4">
     <button
       type="button"
@@ -47,8 +46,11 @@
     }
   </div>
 
+  @if (mensajeError) {
+    <div class="alert alert-danger py-2 small" role="alert">{{ mensajeError }}</div>
+  }
+
   <div class="row g-4">
-    <!-- Columna principal: listado de publicaciones y comentarios -->
     <div class="col-12 col-lg-8">
       @if (publicacionesFiltradas.length === 0) {
         <div class="card-dark p-4 text-center text-muted-soft">
@@ -85,7 +87,6 @@
             <span><i class="bi bi-clock me-1"></i>{{ pub.fechaCreacion }}</span>
           </div>
 
-          <!-- Comentarios -->
           <div class="ps-2 ps-md-3 border-start border-secondary border-opacity-50">
             <div class="small fw-semibold mb-2 text-muted-soft">
               Comentarios ({{ pub.comentarios.length }})
@@ -105,7 +106,6 @@
               </div>
             }
 
-            <!-- Caja de comentario oculta si no hay sesión -->
             @if (authService.usuarioActual$ | async) {
               <div class="mt-2">
                 <div class="input-group input-group-sm">
@@ -133,7 +133,6 @@
       }
     </div>
 
-    <!-- Columna lateral: crear tema (solo autenticado) o aviso para iniciar sesión -->
     <div class="col-12 col-lg-4">
       @if (authService.usuarioActual$ | async; as usuario) {
         <div class="card-dark p-4 sticky-lg-top" style="top: 5rem;">
@@ -174,7 +173,7 @@
                 placeholder="Describe tu consulta o aporte..."
               ></textarea>
               @if (formPublicacion.controls.contenido.touched && formPublicacion.controls.contenido.invalid) {
-                <div class="text-danger small mt-1">Mínimo 10 caracteres.</div>
+                <div class="text-danger small mt-1">Entre 10 y 1000 caracteres.</div>
               }
             </div>
 

@@ -21,17 +21,23 @@ body {
   color: var(--text-main);
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   min-height: 100vh;
+  margin: 0;
+  overflow-x: hidden;
 }
 
-/* Tarjetas y superficies */
 .card-dark {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
   color: var(--text-main);
+  box-shadow: 0 18px 45px rgba(2, 6, 23, 0.18);
+  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
 }
 
-/* Inputs y selects sin fondo blanco */
+.card-dark:hover {
+  border-color: rgba(124, 109, 240, 0.35);
+}
+
 .form-control,
 .form-select {
   background-color: var(--bg-input) !important;
@@ -50,7 +56,6 @@ body {
   color: #64748b !important;
 }
 
-/* Botones */
 .btn-accent {
   background-color: var(--accent-purple);
   border-color: var(--accent-purple);
@@ -75,7 +80,6 @@ body {
   color: #93b4f5;
 }
 
-/* Badges de roles y estados */
 .badge-rol {
   background-color: rgba(124, 109, 240, 0.18);
   color: #b4a9ff;
@@ -99,4 +103,83 @@ a {
 
 a:hover {
   color: #8ab0f7;
+}
+
+.form-control.is-invalid,
+.form-select.is-invalid {
+  border-color: var(--accent-danger) !important;
+}
+
+.form-label {
+  color: #cbd5e1;
+  font-weight: 500;
+}
+
+.alert {
+  border: 0;
+  border-radius: 8px;
+}
+
+.alert-danger {
+  background-color: rgba(217, 83, 111, 0.14);
+  color: #f4a4b5;
+}
+
+.alert-success {
+  background-color: rgba(78, 168, 133, 0.14);
+  color: #9ad8c2;
+}
+
+.alert-warning {
+  background-color: rgba(212, 160, 84, 0.14);
+  color: #edc892;
+}
+
+.btn:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible,
+a:focus-visible {
+  outline: 3px solid rgba(91, 141, 239, 0.4);
+  outline-offset: 2px;
+}
+
+.container {
+  max-width: 1180px;
+}
+
+@media (max-width: 991.98px) {
+  .card-dark {
+    box-shadow: 0 12px 30px rgba(2, 6, 23, 0.16);
+  }
+
+  .container {
+    padding-inline: 1rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  body {
+    font-size: 0.95rem;
+  }
+
+  .card-dark {
+    border-radius: 10px;
+  }
+
+  .btn {
+    min-height: 40px;
+  }
+
+  .container {
+    padding-inline: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

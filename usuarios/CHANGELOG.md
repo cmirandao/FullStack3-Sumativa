@@ -7,6 +7,17 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ---
 
+## [2.0.0] - 2026-12-12
+
+### Agregado
+- CORS global para el frontend local y actualización de perfil autenticada para usuarios.
+- Validación del correo registrado para la recuperación de contraseña de demostración, sin envío de emails ni modificación de credenciales.
+- Configuración Oracle mediante variables de entorno.
+
+### Seguridad
+- El alta asigna el rol `USUARIO`; el servicio limita la actualización de perfiles a la cuenta autenticada y conserva rol y estado.
+- El login acepta username o correo electrónico.
+
 ## [1.2.0] - 2026-11-22
 
 ### Agregado

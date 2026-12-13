@@ -6,30 +6,37 @@ import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-recuperar',
-  standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterLink],
   templateUrl: './recuperar.component.html'
 })
 export class RecuperarComponent {
-  private fb = inject(FormBuilder);
-  private authService = inject(AuthService);
-
+  private readonly fb = inject(FormBuilder);
+  private readonly authService = inject(AuthService);
   mensaje = '';
   esError = false;
+  completado = false;
 
-  form = this.fb.nonNullable.group({
+  solicitudForm = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]]
   });
 
-  onSubmit(): void {
+  solicitar(): void {
     this.mensaje = '';
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+    this.esError = false;
+    if (this.solicitudForm.invalid) {
+      this.solicitudForm.markAllAsTouched();
       return;
     }
-
-    const res = this.authService.recuperarPassword(this.form.getRawValue().email.trim());
-    this.esError = !res.exito;
-    this.mensaje = res.mensaje;
+    this.authService.solicitarRecuperacion(this.solicitudForm.controls.email.value).subscribe({
+      next: response => {
+        this.esError = false;
+        this.completado = true;
+        this.mensaje = response.mensaje;
+      },
+      error: (error: Error) => {
+        this.esError = true;
+        this.mensaje = error.message;
+      }
+    });
   }
 }

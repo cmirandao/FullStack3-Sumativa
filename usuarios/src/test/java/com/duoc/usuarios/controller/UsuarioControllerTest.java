@@ -98,6 +98,18 @@ class UsuarioControllerTest {
     }
 
     @Test
+    void preflightCorsPermiteAlFrontendLocal() throws Exception {
+        mockMvc.perform(options("/api/usuarios")
+                        .header("Origin", "http://localhost:4200")
+                        .header("Access-Control-Request-Method", "PUT")
+                        .header("Access-Control-Request-Headers", "authorization,content-type"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:4200"))
+                .andExpect(header().exists("Access-Control-Allow-Headers"))
+                .andExpect(header().exists("Access-Control-Allow-Methods"));
+    }
+
+    @Test
     @WithMockUser(authorities = "ADMIN")
     void crearRolComoAdminRetornaRol() throws Exception {
         Rol nuevo = rol("MODERADOR");
@@ -177,6 +189,20 @@ class UsuarioControllerTest {
     @Test
     @WithMockUser(authorities = "ADMIN")
     void actualizarUsuarioExistenteRetornaOk() throws Exception {
+        Usuario actualizado = usuarioValido();
+        actualizado.setEmail("nuevo@example.com");
+        given(usuarioService.actualizarUsuario(eq(10L), any(Usuario.class))).willReturn(actualizado);
+
+        mockMvc.perform(put("/api/usuarios/10")
+                        .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                        .content(Objects.requireNonNull(usuarioJsonConPassword(actualizado))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("nuevo@example.com"));
+    }
+
+    @Test
+    @WithMockUser(username = "carolina", authorities = "USUARIO")
+    void actualizarUsuarioComoUsuarioRetornaOk() throws Exception {
         Usuario actualizado = usuarioValido();
         actualizado.setEmail("nuevo@example.com");
         given(usuarioService.actualizarUsuario(eq(10L), any(Usuario.class))).willReturn(actualizado);

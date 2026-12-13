@@ -7,6 +7,7 @@ import com.duoc.foro.repository.CategoriaRepository;
 import com.duoc.foro.repository.ComentarioRepository;
 import com.duoc.foro.repository.PublicacionRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -23,10 +24,14 @@ public class ForoServiceImpl implements ForoService {
 
     private final ComentarioRepository comentarioRepository;
 
-    ForoServiceImpl(CategoriaRepository categoriaRepository, PublicacionRepository publicacionRepository, ComentarioRepository comentarioRepository) {
+    private final JdbcTemplate jdbcTemplate;
+
+    ForoServiceImpl(CategoriaRepository categoriaRepository, PublicacionRepository publicacionRepository,
+                    ComentarioRepository comentarioRepository, JdbcTemplate jdbcTemplate) {
         this.categoriaRepository = categoriaRepository;
         this.publicacionRepository = publicacionRepository;
         this.comentarioRepository = comentarioRepository;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Override
@@ -39,6 +44,15 @@ public class ForoServiceImpl implements ForoService {
     public Categoria crearCategoria(Categoria categoria) {
         log.info("Creando nueva categoría: {}", categoria.getNombre());
         return categoriaRepository.save(categoria);
+    }
+
+    @Override
+    public Long obtenerIdUsuario(String username) {
+        return jdbcTemplate.queryForObject(
+                "SELECT ID_USUARIO FROM USUARIO WHERE USERNAME = ?",
+                Long.class,
+                username
+        );
     }
 
     @Override
@@ -78,18 +92,7 @@ public class ForoServiceImpl implements ForoService {
             log.info("Actualizando publicación ID: {}", publicacionId);
             existente.setTitulo(publicacion.getTitulo());
             existente.setContenido(publicacion.getContenido());
-            existente.setEstado(publicacion.getEstado());
             existente.setCategoria(publicacion.getCategoria());
-            return publicacionRepository.save(existente);
-        }).orElse(null);
-    }
-
-    @Override
-    public Publicacion cambiarEstadoPublicacion(Long id, String nuevoEstado) {
-        Long publicacionId = Objects.requireNonNull(id, "id must not be null");
-        return publicacionRepository.findById(publicacionId).map(existente -> {
-            log.warn("Moderación: Cambiando estado de publicación ID {} a {}", publicacionId, nuevoEstado);
-            existente.setEstado(nuevoEstado);
             return publicacionRepository.save(existente);
         }).orElse(null);
     }
@@ -108,6 +111,11 @@ public class ForoServiceImpl implements ForoService {
     }
 
     @Override
+    public Optional<Comentario> obtenerComentarioPorId(Long id) {
+        return comentarioRepository.findById(Objects.requireNonNull(id, "id must not be null"));
+    }
+
+    @Override
     public Comentario crearComentario(Comentario comentario) {
         log.info("Agregando comentario en publicación ID: {}", comentario.getIdPublicacion());
         return comentarioRepository.save(comentario);
@@ -118,17 +126,6 @@ public class ForoServiceImpl implements ForoService {
         Long comentarioId = Objects.requireNonNull(id, "id must not be null");
         return comentarioRepository.findById(comentarioId).map(existente -> {
             existente.setContenido(comentario.getContenido());
-            existente.setEstado(comentario.getEstado());
-            return comentarioRepository.save(existente);
-        }).orElse(null);
-    }
-
-    @Override
-    public Comentario cambiarEstadoComentario(Long id, String nuevoEstado) {
-        Long comentarioId = Objects.requireNonNull(id, "id must not be null");
-        return comentarioRepository.findById(comentarioId).map(existente -> {
-            log.warn("Moderación: Cambiando estado de comentario ID {} a {}", comentarioId, nuevoEstado);
-            existente.setEstado(nuevoEstado);
             return comentarioRepository.save(existente);
         }).orElse(null);
     }

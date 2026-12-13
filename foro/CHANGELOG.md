@@ -7,6 +7,20 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ---
 
+## [2.0.0] - 2026-12-12
+
+### Seguridad
+- La creación de publicaciones y comentarios asigna el autor desde la identidad autenticada, ignorando `idUsuario` enviado por el cliente.
+- Los usuarios solo pueden editar sus propias publicaciones y comentarios; `ADMIN` y `MODERADOR` conservan sus permisos existentes.
+
+### Agregado
+- CORS global para el frontend local y lectura pública de categorías, publicaciones y comentarios.
+- Autenticación Basic basada en los usuarios y roles compartidos con el microservicio de usuarios.
+
+### Seguridad
+- Las operaciones de escritura requieren autenticación y conservan sus restricciones por rol.
+- Las acciones de baneo se delegan al microservicio independiente `moderacion`.
+
 ## [1.2.0] - 2026-11-22
 
 ### Agregado

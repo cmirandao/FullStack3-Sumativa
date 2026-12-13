@@ -2,42 +2,29 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
-import { reglaCaracterEspecial, reglaLetraNumero } from '../registro/registro.component';
+
+const passwordPattern = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,24}$/;
 
 @Component({
   selector: 'app-perfil',
-  standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './perfil.component.html'
 })
 export class PerfilComponent implements OnInit {
-  private fb = inject(FormBuilder);
+  private readonly fb = inject(FormBuilder);
   authService = inject(AuthService);
-
   mensaje = '';
   esError = false;
 
   form = this.fb.nonNullable.group({
-    nombreCompleto: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(80)]],
     email: ['', [Validators.required, Validators.email]],
-    nuevaPassword: [
-      '',
-      [
-        Validators.minLength(8),
-        Validators.maxLength(24),
-        reglaLetraNumero,
-        reglaCaracterEspecial
-      ]
-    ]
+    nuevaPassword: ['', [Validators.pattern(passwordPattern)]]
   });
 
   ngOnInit(): void {
     const actual = this.authService.usuarioActual;
     if (actual) {
-      this.form.patchValue({
-        nombreCompleto: actual.nombreCompleto,
-        email: actual.email
-      });
+      this.form.patchValue({ email: actual.email });
     }
   }
 
@@ -52,17 +39,20 @@ export class PerfilComponent implements OnInit {
       return;
     }
 
-    const { nombreCompleto, email, nuevaPassword } = this.form.getRawValue();
-    const res = this.authService.actualizarPerfil({
-      nombreCompleto: nombreCompleto.trim(),
+    const { email, nuevaPassword } = this.form.getRawValue();
+    this.authService.actualizarPerfil({
       email: email.trim(),
-      password: nuevaPassword ? nuevaPassword : undefined
+      password: nuevaPassword || undefined
+    }).subscribe({
+      next: () => {
+        this.esError = false;
+        this.mensaje = 'Perfil actualizado correctamente.';
+        this.form.controls.nuevaPassword.reset('');
+      },
+      error: (error: Error) => {
+        this.esError = true;
+        this.mensaje = error.message;
+      }
     });
-
-    this.esError = !res.exito;
-    this.mensaje = res.mensaje;
-    if (res.exito) {
-      this.form.controls.nuevaPassword.reset('');
-    }
   }
 }

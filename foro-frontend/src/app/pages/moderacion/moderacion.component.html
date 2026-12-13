@@ -6,6 +6,10 @@
     </p>
   </div>
 
+  @if (mensajeError) {
+    <div class="alert alert-danger py-2 small" role="alert">{{ mensajeError }}</div>
+  }
+
   @for (pub of publicaciones; track pub.idPublicacion) {
     <div class="card-dark p-4 mb-3">
       <div class="row g-3 align-items-center">
@@ -32,7 +36,7 @@
             class="btn btn-sm"
             [class.btn-danger]="pub.estado === 'ACTIVO'"
             [class.btn-success]="pub.estado === 'BANEADO'"
-            (click)="toggleBanPublicacion(pub.idPublicacion)"
+            (click)="toggleBanPublicacion(pub.idPublicacion, pub.estado === 'ACTIVO' ? 'BANEADO' : 'ACTIVO')"
           >
             <i class="bi {{ pub.estado === 'ACTIVO' ? 'bi-slash-circle' : 'bi-check-circle' }} me-1"></i>
             {{ pub.estado === 'ACTIVO' ? 'Banear publicación' : 'Restaurar publicación' }}
@@ -60,7 +64,7 @@
                 class="btn btn-sm"
                 [class.btn-outline-danger]="com.estado === 'ACTIVO'"
                 [class.btn-outline-success]="com.estado === 'BANEADO'"
-                (click)="toggleBanComentario(pub.idPublicacion, com.idComentario)"
+                (click)="toggleBanComentario(com.idComentario, com.estado === 'ACTIVO' ? 'BANEADO' : 'ACTIVO')"
               >
                 {{ com.estado === 'ACTIVO' ? 'Banear' : 'Restaurar' }}
               </button>

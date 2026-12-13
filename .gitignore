@@ -10,6 +10,7 @@ target/
 node_modules/
 dist/
 .angular/
+.scannerwork/
 *.class
 *.log
 *.tar
