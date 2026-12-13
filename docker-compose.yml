@@ -1,20 +1,39 @@
 services:
   usuarios:
+    image: camo86/foro-usuarios:3.0.0
     build:
       context: ./usuarios
+    environment:
+      - DB_USERNAME
+      - DB_PASSWORD
+    volumes:
+      - ./usuarios/Wallet_DBSumativa:/app/Wallet_DBSumativa:ro
     restart: unless-stopped
 
   foro:
+    image: camo86/foro-servicio:3.0.0
     build:
       context: ./foro
+    environment:
+      - DB_USERNAME
+      - DB_PASSWORD
+    volumes:
+      - ./foro/Wallet_DBSumativa:/app/Wallet_DBSumativa:ro
     restart: unless-stopped
 
   moderacion:
+    image: camo86/foro-moderacion:3.0.0
     build:
       context: ./moderacion
+    environment:
+      - DB_USERNAME
+      - DB_PASSWORD
+    volumes:
+      - ./moderacion/Wallet_DBSumativa:/app/Wallet_DBSumativa:ro
     restart: unless-stopped
 
   frontend:
+    image: camo86/foro-frontend:3.0.0
     build:
       context: ./foro-frontend
     ports:

@@ -52,6 +52,6 @@ npm run build -- --configuration production
 ## Docker
 
 ```bash
-docker build -t foro-frontend:1.0 .
-docker run -d -p 4200:80 foro-frontend:1.0
+docker build -t camo86/foro-frontend:3.0.0 .
+docker run -d -p 4200:80 camo86/foro-frontend:3.0.0
 ```

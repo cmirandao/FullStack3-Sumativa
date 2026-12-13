@@ -144,7 +144,7 @@ FullStack3-Sumativa/
    ```
    Cada copia debe contener `tnsnames.ora` y `sqlnet.ora`. Estas carpetas no se versionan porque contienen configuración sensible.
 3. Si ejecutas los microservicios desde IntelliJ o VS Code, usa cada carpeta del módulo como directorio de trabajo. La ruta relativa `./Wallet_DBSumativa` debe apuntar a la copia correspondiente.
-4. Verifica en `application.properties` de los tres microservicios la conexión al servicio `dbsumativa_high` en el puerto `1522`.
+4. `application.properties` conecta al servicio `dbsumativa_high` por el puerto `1522` y lee `DB_USERNAME` y `DB_PASSWORD` del entorno. Configura esas variables fuera del repositorio; no guardes contraseñas en archivos versionados.
 5. La recuperación de contraseña es una demostración: valida que el correo esté registrado y muestra un aviso, pero no envía correos ni cambia la contraseña.
 6. Si la base de datos ya contiene los usuarios de prueba, ejecuta únicamente las actualizaciones de contraseña del archivo `script_foro_bd.sql` antes de iniciar los microservicios. Los usuarios existentes deben usar los hashes BCrypt y no sus contraseñas en texto plano.
 
@@ -257,24 +257,21 @@ La ruta indicada debe apuntar a la carpeta `Wallet_DBSumativa` que contiene `tns
 ### Imágenes en Docker Hub / Cloud
 Las imágenes publicadas bajo la cuenta **`camo86`** pueden consultarse en Docker Hub y descargarse/ejecutarse con `docker pull` / `docker run`:
 
-- `camo86/foro-usuarios:1.0`
-- `camo86/foro-servicio:1.0`
-- `camo86/foro-frontend:1.0`
+- `camo86/foro-usuarios:3.0.0`
+- `camo86/foro-servicio:3.0.0`
+- `camo86/foro-moderacion:3.0.0`
+- `camo86/foro-frontend:3.0.0`
 
-Para publicar una nueva versión desde este repositorio:
+Antes de construir o ejecutar los contenedores, configura `DB_USERNAME` y `DB_PASSWORD` en el entorno. Compose monta cada Wallet local como solo lectura en `/app/Wallet_DBSumativa`; las imágenes no contienen credenciales ni Wallets.
+
+Para publicar las imágenes `3.0.0` desde este repositorio:
 
 ```bash
-docker tag fullstack3-sumativa-usuarios:latest camo86/foro-usuarios:2.0
-docker tag fullstack3-sumativa-foro:latest camo86/foro-servicio:2.0
-docker tag fullstack3-sumativa-moderacion:latest camo86/foro-moderacion:2.0
-docker tag fullstack3-sumativa-frontend:latest camo86/foro-frontend:2.0
-docker push camo86/foro-usuarios:2.0
-docker push camo86/foro-servicio:2.0
-docker push camo86/foro-moderacion:2.0
-docker push camo86/foro-frontend:2.0
+docker compose build
+docker compose push
 ```
 
-En el proveedor Cloud, publica el frontend con `camo86/foro-frontend:2.0` y configura las rutas `/api/usuarios`, `/api/foro` y `/api/moderacion` hacia los servicios backend. El despliegue Cloud requiere autenticar Docker y configurar las credenciales de Oracle en el proveedor; no deben incluirse en imágenes ni repositorios.
+En el proveedor Cloud, configura los cuatro servicios con las imágenes `3.0.0`, las variables secretas `DB_USERNAME` y `DB_PASSWORD`, y monta la Wallet correspondiente de forma read-only en `/app/Wallet_DBSumativa` para cada backend. Configura las rutas `/api/usuarios`, `/api/foro` y `/api/moderacion` hacia los servicios backend.
 
 ---
 
