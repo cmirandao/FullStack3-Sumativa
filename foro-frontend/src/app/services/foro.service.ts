@@ -111,30 +111,6 @@ export class ForoService {
     }).pipe(switchMap(() => this.cargarPublicaciones(this.filtroActual)));
   }
 
-  alternarBanPublicacion(idPublicacion: number): Observable<Publicacion[]> {
-    const publicacion = this.publicacionesActuales.find(item => item.idPublicacion === idPublicacion);
-    if (!publicacion) {
-      throw new Error('No se encontró la publicación que intentas moderar.');
-    }
-    const estado = publicacion.estado === 'ACTIVO' ? 'BANEADO' : 'ACTIVO';
-    const params = new HttpParams().set('estado', estado);
-    return this.http.put(`${this.baseUrl}/publicaciones/${idPublicacion}/estado`, null, { params })
-      .pipe(switchMap(() => this.cargarPublicaciones(this.filtroActual)));
-  }
-
-  alternarBanComentario(idPublicacion: number, idComentario: number): Observable<Publicacion[]> {
-    const comentario = this.publicacionesActuales
-      .find(publicacion => publicacion.idPublicacion === idPublicacion)
-      ?.comentarios.find(item => item.idComentario === idComentario);
-    if (!comentario) {
-      throw new Error('No se encontró el comentario que intentas moderar.');
-    }
-    const estado = comentario.estado === 'ACTIVO' ? 'BANEADO' : 'ACTIVO';
-    const params = new HttpParams().set('estado', estado);
-    return this.http.put(`${this.baseUrl}/comentarios/${idComentario}/estado`, null, { params })
-      .pipe(switchMap(() => this.cargarPublicaciones(this.filtroActual)));
-  }
-
   private cargarComentarios(publicacion: PublicacionApi): Observable<Publicacion> {
     return this.http.get<ComentarioApi[]>(
       `${this.baseUrl}/comentarios/publicacion/${publicacion.idPublicacion}`

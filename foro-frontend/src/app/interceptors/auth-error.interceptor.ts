@@ -13,8 +13,9 @@ const errorMessages: Record<number, string> = {
 
 export const authErrorInterceptor: HttpInterceptorFn = (request, next) => {
   const authService = inject(AuthService);
-  const isLoginRequest = request.url.endsWith('/login');
-  const token = isLoginRequest ? null : authService.basicToken;
+  const isPublicAuthRequest = request.url.endsWith('/login')
+    || request.url.includes('/password-reset/');
+  const token = isPublicAuthRequest ? null : authService.basicToken;
   const authorizedRequest = token && !request.headers.has('Authorization')
     ? request.clone({ setHeaders: { Authorization: token } })
     : request;

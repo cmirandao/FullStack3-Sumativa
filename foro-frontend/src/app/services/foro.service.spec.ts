@@ -117,60 +117,6 @@ describe('ForoService', () => {
     http.expectOne(`${environment.foroApiUrl}/publicaciones`).flush([]);
   });
 
-  it('toggles publication and comment moderation through their REST endpoints', () => {
-    service.cargarPublicaciones().subscribe();
-    http.expectOne(`${environment.foroApiUrl}/publicaciones`).flush([publicacion]);
-    http.expectOne(`${environment.foroApiUrl}/comentarios/publicacion/11`).flush([comentario]);
-
-    service.alternarBanPublicacion(11).subscribe();
-    const postState = http.expectOne(request => request.url === `${environment.foroApiUrl}/publicaciones/11/estado`);
-    expect(postState.request.params.get('estado')).toBe('BANEADO');
-    postState.flush({});
-    http.expectOne(`${environment.foroApiUrl}/publicaciones`).flush([]);
-
-    service.cargarPublicaciones().subscribe();
-    http.expectOne(`${environment.foroApiUrl}/publicaciones`).flush([{
-      ...publicacion,
-      estado: 'BANEADO'
-    }]);
-    http.expectOne(`${environment.foroApiUrl}/comentarios/publicacion/11`).flush([comentario]);
-    service.alternarBanComentario(11, 3).subscribe();
-    const commentState = http.expectOne(request => request.url === `${environment.foroApiUrl}/comentarios/3/estado`);
-    expect(commentState.request.params.get('estado')).toBe('BANEADO');
-    commentState.flush({});
-    http.expectOne(`${environment.foroApiUrl}/publicaciones`).flush([]);
-  });
-
-  it('restores a banned publication and comment to active', () => {
-    service.cargarPublicaciones().subscribe();
-    http.expectOne(`${environment.foroApiUrl}/publicaciones`).flush([{
-      ...publicacion,
-      estado: 'BANEADO'
-    }]);
-    http.expectOne(`${environment.foroApiUrl}/comentarios/publicacion/11`).flush([{
-      ...comentario,
-      estado: 'BANEADO'
-    }]);
-
-    service.alternarBanPublicacion(11).subscribe();
-    const postState = http.expectOne(request => request.url === `${environment.foroApiUrl}/publicaciones/11/estado`);
-    expect(postState.request.params.get('estado')).toBe('ACTIVO');
-    postState.flush({});
-    http.expectOne(`${environment.foroApiUrl}/publicaciones`).flush([]);
-
-    service.cargarPublicaciones().subscribe();
-    http.expectOne(`${environment.foroApiUrl}/publicaciones`).flush([publicacion]);
-    http.expectOne(`${environment.foroApiUrl}/comentarios/publicacion/11`).flush([{
-      ...comentario,
-      estado: 'BANEADO'
-    }]);
-    service.alternarBanComentario(11, 3).subscribe();
-    const commentState = http.expectOne(request => request.url === `${environment.foroApiUrl}/comentarios/3/estado`);
-    expect(commentState.request.params.get('estado')).toBe('ACTIVO');
-    commentState.flush({});
-    http.expectOne(`${environment.foroApiUrl}/publicaciones`).flush([]);
-  });
-
   it.each([401, 403, 500])('surfaces an HTTP %i error from category loading', status => {
     let error = '';
     service.cargarCategorias().subscribe({ error: (value: Error) => error = value.message });
@@ -178,10 +124,8 @@ describe('ForoService', () => {
     expect(error.length).toBeGreaterThan(0);
   });
 
-  it('rejects writes without a session and moderation of missing content', () => {
+  it('rejects writes without a session', () => {
     TestBed.inject(AuthService).logout();
     expect(() => service.crearPublicacion({ idCategoria: 1, titulo: 'Tema', contenido: 'Contenido' })).toThrow();
-    expect(() => service.alternarBanPublicacion(999)).toThrow();
-    expect(() => service.alternarBanComentario(999, 999)).toThrow();
   });
 });

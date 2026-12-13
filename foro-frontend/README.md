@@ -4,11 +4,12 @@ Aplicación frontend desarrollada en **Angular 22** con **Bootstrap 5** y **Boot
 
 ## Características implementadas
 - **Modo oscuro sobrio:** Superficies en tonos oscuros de baja fatiga visual con acentos azul y morado mate, sin fondos blancos.
-- **Integración REST:** `HttpClient` consume `usuarios` en `http://localhost:8081/api/usuarios` y `foro` en `http://localhost:8082/api/foro`.
+- **Integración REST:** `HttpClient` consume `usuarios` en `http://localhost:8081/api/usuarios`, `foro` en `http://localhost:8082/api/foro` y `moderacion` en `http://localhost:8083/api/moderacion`.
 - **Autenticación HTTP Basic:** La sesión se conserva de forma reactiva y el interceptor adjunta credenciales a las peticiones privadas y muestra errores HTTP comprensibles.
 - **Foro y categorías:** Filtrado por categoría, búsqueda remota, creación de publicaciones, comentarios y acciones de moderación.
 - **Control de sesión y roles:** Ocultamiento de opciones restringidas cuando no hay sesión iniciada y protección de rutas mediante `authGuard` y `roleGuard` (`ADMIN`, `MODERADOR`, `USUARIO`).
 - **Validación de contraseñas:** Reglas aplicadas en registro y modificación de perfil (8 a 24 caracteres, letras y números, y al menos un carácter especial).
+- **Recuperación de contraseña:** Validación del correo registrado y aviso de demostración; no envía emails ni cambia la contraseña.
 - **Pruebas y análisis:** Tests unitarios con Vitest y reporte LCOV para SonarQube local.
 
 ## Desarrollo local
@@ -18,7 +19,9 @@ npm install
 ng serve --open
 ```
 
-El frontend requiere que los microservicios de usuarios (`8081`) y foro (`8082`) estén en ejecución. CORS permite el origen `http://localhost:4200`.
+El frontend requiere que los microservicios de usuarios (`8081`), foro (`8082`) y moderación (`8083`) estén en ejecución. CORS permite el origen `http://localhost:4200`.
+
+La recuperación de contraseña consulta al servicio de usuarios para validar que el correo exista. Si está registrado, muestra un aviso de confirmación y un enlace para volver al foro; no envía emails ni restablece la contraseña.
 
 ## Pruebas
 

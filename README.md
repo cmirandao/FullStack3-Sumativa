@@ -15,9 +15,12 @@ El sistema se compone de microservicios desacoplados, un arquetipo base, el fron
    - Autenticación (`POST /api/usuarios/login`), soporte de Basic Auth en `SecurityConfig`, protección de credenciales (`password` solo escritura) y respuestas estandarizadas con el **Patrón Builder** (`ApiResponse.Builder`).
 3. **`foro` (Puerto `8082`)**:
    - Administración de categorías, publicaciones, búsqueda y comentarios.
-   - Moderación y baneo de publicaciones/comentarios basada en roles (`ADMIN`, `MODERADOR`, `USUARIO`) mediante `@PreAuthorize`, soporte de Basic Auth y respuestas construidas con `ApiResponse.Builder`.
-4. **`foro-frontend` (Puerto `4200` en dev / `80` en Nginx)**:
+4. **`moderacion` (Puerto `8083`)**:
+   - Baneo y restauración de publicaciones y comentarios.
+   - API REST protegida por HTTP Basic y roles `ADMIN` y `MODERADOR`; comparte Oracle Cloud con `usuarios` y `foro`.
+5. **`foro-frontend` (Puerto `4200` en dev / `80` en Nginx)**:
    - Interfaz web **Foro Vanguard** en Angular 22 con modo oscuro sobrio, 5 categorías, validación de contraseñas (8–24 caracteres, letras/números y carácter especial), `authGuard`, `roleGuard` y ocultamiento de acciones privadas sin sesión.
+   - Integra las APIs de los tres microservicios e incluye una recuperación de contraseña de demostración que valida el correo registrado y muestra un aviso sin enviar email ni cambiar la contraseña.
 
 ---
 
@@ -59,9 +62,15 @@ FullStack3-Sumativa/
 │   ├── CHANGELOG.md
 │   └── pom.xml
 │
-├── foro/                    # Microservicio de categorías, temas, comentarios y moderación (Puerto 8082)
+├── foro/                    # Microservicio de categorías, temas y comentarios (Puerto 8082)
 │   ├── src/
 │   ├── Wallet_DBSumativa/   # Wallet de Oracle Cloud (local)
+│   ├── Dockerfile
+│   ├── CHANGELOG.md
+│   └── pom.xml
+│
+├── moderacion/               # Microservicio de baneo de publicaciones y comentarios (Puerto 8083)
+│   ├── src/
 │   ├── Dockerfile
 │   ├── CHANGELOG.md
 │   └── pom.xml
@@ -127,8 +136,9 @@ FullStack3-Sumativa/
 ## Configuración de la Base de Datos (Oracle Cloud)
 
 1. Ejecuta `script_foro_bd.sql` en tu instancia de **Oracle Cloud Autonomous Database**.
-2. Coloca la carpeta de la Wallet (`Wallet_DBSumativa`) dentro de `usuarios/` y `foro/`.
-3. Verifica en `application.properties` de ambos microservicios la conexión al servicio `dbsumativa_high` en el puerto `1522`.
+2. Coloca la carpeta local de la Wallet (`Wallet_DBSumativa`) dentro de `usuarios/`, `foro/` y `moderacion/`. Estas carpetas no se versionan.
+3. Verifica en `application.properties` de los tres microservicios la conexión al servicio `dbsumativa_high` en el puerto `1522`.
+4. La recuperación de contraseña es una demostración: valida que el correo esté registrado y muestra un aviso, pero no envía correos ni cambia la contraseña.
 
 ---
 
@@ -153,7 +163,7 @@ mvn clean install
 ## Ejecución, Compilación y Pruebas
 
 ### 1. Compilar (solo Build `.jar`)
-Ejecuta dentro de `usuarios` o `foro`:
+Ejecuta dentro de `usuarios`, `foro` o `moderacion`:
 
 | Acción | macOS / Linux | Windows (PowerShell) |
 | :--- | :--- | :--- |
@@ -170,7 +180,10 @@ Abre terminales independientes:
 - **Terminal 2 (`foro` - Puerto `8082`):**
   - **macOS / Linux:** `cd foro && mvn spring-boot:run`
   - **Windows:** `cd foro; mvn spring-boot:run`
-- **Terminal 3 (`foro-frontend` - Puerto `4200`):**
+- **Terminal 3 (`moderacion` - Puerto `8083`):**
+  - **macOS / Linux:** `cd moderacion && mvn spring-boot:run`
+  - **Windows:** `cd moderacion; mvn spring-boot:run`
+- **Terminal 4 (`foro-frontend` - Puerto `4200`):**
   - **macOS / Linux:** `cd foro-frontend && ng serve --open`
   - **Windows:** `cd foro-frontend; ng serve --open`
 
@@ -178,17 +191,60 @@ Abre terminales independientes:
 
 ## Docker y Despliegue
 
-### Construir imágenes localmente
+### Ejecutar el Full Stack completo
+
+Los comandos se ejecutan desde la raíz del repositorio, donde se encuentra `docker-compose.yml`. Antes de construir las imágenes, genera los archivos `.jar` de los tres microservicios:
+
 ```bash
-# 1. Microservicio usuarios
-cd usuarios && mvn clean package -DskipTests && docker build -t foro-usuarios:1.0 .
+cd /Users/caro/Desktop/Proyects/FullStack3-Sumativa
 
-# 2. Microservicio foro
-cd ../foro && mvn clean package -DskipTests && docker build -t foro-servicio:1.0 .
+cd usuarios && mvn clean package
+cd ../foro && mvn clean package
+cd ../moderacion && mvn clean package
+cd ..
 
-# 3. Frontend Angular con Nginx
-cd ../foro-frontend && docker build -t foro-frontend:1.0 .
+docker compose build
+docker compose up -d
+docker compose ps
+
+until curl -fsS http://localhost:4200/api/foro/categorias >/dev/null; do
+  echo "Esperando que los microservicios estén disponibles..."
+  sleep 3
+done
+
+curl -I http://localhost:4200
+docker compose logs --tail=50
 ```
+
+El frontend queda disponible en `http://localhost:4200` y Nginx enruta `/api/usuarios`, `/api/foro` y `/api/moderacion` hacia los contenedores correspondientes. Los archivos `.jar` deben existir en `usuarios/target/usuarios-2.0.0.jar`, `foro/target/foro-2.0.0.jar` y `moderacion/target/moderacion-2.0.0.jar` antes de construir las imágenes.
+
+Los backends permanecen aislados en la red interna de Docker y no publican puertos en el host. Esta configuración evita conflictos con otros servicios locales y permite que el frontend sea el único punto público.
+
+Si se usa el frontend de Docker, no ejecutes `npm start` al mismo tiempo. Angular local utiliza `localhost:8082` desde el sistema anfitrión, mientras que los backends de Compose solo son accesibles dentro de la red Docker.
+
+Para detener los servicios:
+
+```bash
+docker compose down
+```
+
+### Verificar la base de datos con SQLcl
+
+Los comandos de SQLcl se ejecutan en una terminal de macOS, no dentro de Docker ni dentro de la aplicación Angular. SQLcl debe estar instalado y disponible en el `PATH`.
+
+Desde la raíz del proyecto:
+
+```bash
+cd /Users/caro/Desktop/Proyects/FullStack3-Sumativa
+
+sql /nolog
+set cloudconfig /Users/caro/Desktop/Proyects/FullStack3-Sumativa/usuarios/Wallet_DBSumativa
+connect ADMIN@dbsumativa_high
+SELECT table_name FROM user_tables ORDER BY table_name;
+exit
+```
+
+La ruta indicada debe apuntar a la carpeta `Wallet_DBSumativa` que contiene `tnsnames.ora`. SQLcl solicitará la contraseña de `ADMIN`. Si la consulta muestra las tablas del proyecto, la conexión y los datos están disponibles aunque falle la interfaz web **Database Actions** de Oracle.
 
 ### Imágenes en Docker Hub / Cloud
 Las imágenes publicadas bajo la cuenta **`camo86`** pueden consultarse en Docker Hub y descargarse/ejecutarse con `docker pull` / `docker run`:
@@ -197,25 +253,56 @@ Las imágenes publicadas bajo la cuenta **`camo86`** pueden consultarse en Docke
 - `camo86/foro-servicio:1.0`
 - `camo86/foro-frontend:1.0`
 
+Para publicar una nueva versión desde este repositorio:
+
+```bash
+docker tag fullstack3-sumativa-usuarios:latest camo86/foro-usuarios:2.0
+docker tag fullstack3-sumativa-foro:latest camo86/foro-servicio:2.0
+docker tag fullstack3-sumativa-moderacion:latest camo86/foro-moderacion:2.0
+docker tag fullstack3-sumativa-frontend:latest camo86/foro-frontend:2.0
+docker push camo86/foro-usuarios:2.0
+docker push camo86/foro-servicio:2.0
+docker push camo86/foro-moderacion:2.0
+docker push camo86/foro-frontend:2.0
+```
+
+En el proveedor Cloud, publica el frontend con `camo86/foro-frontend:2.0` y configura las rutas `/api/usuarios`, `/api/foro` y `/api/moderacion` hacia los servicios backend. El despliegue Cloud requiere autenticar Docker y configurar las credenciales de Oracle en el proveedor; no deben incluirse en imágenes ni repositorios.
+
 ---
 
 ## Pruebas Frontend y SonarQube Local
 
-En `foro-frontend`, instala dependencias, ejecuta las pruebas y genera LCOV:
+SonarScanner es el cliente de análisis; también necesitas que el servidor SonarQube esté instalado localmente y activo en `http://localhost:9000` (no basta con instalar el scanner). En macOS, instala el cliente con Homebrew:
+
+```bash
+brew install sonar-scanner
+sonar-scanner --version
+```
+
+Inicia el servidor SonarQube local desde su instalación y confirma que responda antes de analizar:
+
+```bash
+curl http://localhost:9000/api/system/status
+```
+
+La respuesta debe incluir `"status":"UP"`. En `foro-frontend`, instala dependencias, ejecuta las pruebas y genera LCOV:
 
 ```bash
 cd foro-frontend
 npm ci
 npm run test:ci
+test -s coverage/foro-frontend/lcov.info
 ```
 
-El reporte se genera en `coverage/foro-frontend/lcov.info`. Con SonarQube local iniciado en `http://localhost:9000` y `sonar-scanner` instalado, ejecuta:
+La configuración del proyecto apunta explícitamente a `http://localhost:9000`. Crea un token de análisis desde la interfaz de SonarQube y pásalo mediante una variable de entorno; no lo guardes en el repositorio:
 
 ```bash
+export SONAR_TOKEN="<token-generado-en-sonarqube>"
 sonar-scanner
+unset SONAR_TOKEN
 ```
 
-La configuración del análisis está en `foro-frontend/sonar-project.properties`.
+Ejecuta `sonar-scanner` desde `foro-frontend`. Luego revisa el proyecto `foro-vanguard-frontend` en SonarQube y confirma la métrica **Coverage**. El análisis importa el reporte generado por Vitest en `coverage/foro-frontend/lcov.info`.
 
 ## Autores y Versión
 

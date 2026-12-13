@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-recuperar',
@@ -10,20 +11,32 @@ import { RouterLink } from '@angular/router';
 })
 export class RecuperarComponent {
   private readonly fb = inject(FormBuilder);
+  private readonly authService = inject(AuthService);
   mensaje = '';
   esError = false;
+  completado = false;
 
-  form = this.fb.nonNullable.group({
+  solicitudForm = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]]
   });
 
-  onSubmit(): void {
+  solicitar(): void {
     this.mensaje = '';
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+    this.esError = false;
+    if (this.solicitudForm.invalid) {
+      this.solicitudForm.markAllAsTouched();
       return;
     }
-    this.esError = true;
-    this.mensaje = 'La recuperación de contraseña todavía no está disponible en la API.';
+    this.authService.solicitarRecuperacion(this.solicitudForm.controls.email.value).subscribe({
+      next: response => {
+        this.esError = false;
+        this.completado = true;
+        this.mensaje = response.mensaje;
+      },
+      error: (error: Error) => {
+        this.esError = true;
+        this.mensaje = error.message;
+      }
+    });
   }
 }

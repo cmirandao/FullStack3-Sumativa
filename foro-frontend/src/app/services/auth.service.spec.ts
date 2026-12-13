@@ -83,6 +83,32 @@ describe('AuthService', () => {
     expect(registeredUsername).toBe('nuevo');
   });
 
+  it('requests a password reset without attaching stored Basic credentials', () => {
+    localStorage.setItem('foro_usuario_sesion', JSON.stringify({
+      idUsuario: 4,
+      username: 'caro',
+      email: 'caro@example.com',
+      rol: 'USUARIO'
+    }));
+    localStorage.setItem('foro_basic_token', 'Basic dGVzdA==');
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([authErrorInterceptor])),
+        provideHttpClientTesting()
+      ]
+    });
+    service = TestBed.inject(AuthService);
+    http = TestBed.inject(HttpTestingController);
+
+    service.solicitarRecuperacion('persona@example.com').subscribe();
+    const request = http.expectOne(`${environment.usuariosApiUrl}/password-reset/request`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    expect(request.request.body).toEqual({ email: 'persona@example.com' });
+    request.flush({ exito: true, mensaje: 'Instrucciones enviadas.', datos: null });
+  });
+
   it('updates profile with Basic Auth and retains session state', () => {
     localStorage.setItem('foro_usuario_sesion', JSON.stringify({
       idUsuario: 5,

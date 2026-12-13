@@ -156,30 +156,6 @@ class ForoControllerPublicacionesTest {
     }
 
     @Test
-    @WithMockUser(authorities = "MODERADOR")
-    void moderarPublicacionExistenteRetornaApiResponse() throws Exception {
-        Publicacion moderada = publicacionValida();
-        moderada.setEstado("BANEADO");
-        given(foroService.cambiarEstadoPublicacion(10L, "BANEADO")).willReturn(moderada);
-
-        mockMvc.perform(put("/api/foro/publicaciones/10/estado").param("estado", "BANEADO"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.exito").value(true))
-                .andExpect(jsonPath("$.datos.estado").value("BANEADO"));
-    }
-
-    @Test
-    @WithMockUser(authorities = "MODERADOR")
-    void moderarPublicacionInexistenteRetornaNotFoundConMensaje() throws Exception {
-        given(foroService.cambiarEstadoPublicacion(99L, "BANEADO")).willReturn(null);
-
-        mockMvc.perform(put("/api/foro/publicaciones/99/estado").param("estado", "BANEADO"))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.exito").value(false))
-                .andExpect(jsonPath("$.mensaje").value("Publicación no encontrada"));
-    }
-
-    @Test
     @WithMockUser(authorities = "ADMIN")
     void eliminarPublicacionRetornaNoContent() throws Exception {
         mockMvc.perform(delete("/api/foro/publicaciones/10"))
@@ -224,22 +200,11 @@ class ForoControllerPublicacionesTest {
 
     @Test
     @WithMockUser(authorities = "MODERADOR")
-    void moderarYEliminarComentarioRetornaResultadosEsperados() throws Exception {
-        Comentario moderado = comentarioValido();
-        moderado.setEstado("OCULTO");
-        given(foroService.cambiarEstadoComentario(7L, "OCULTO")).willReturn(moderado);
-        given(foroService.cambiarEstadoComentario(77L, "OCULTO")).willReturn(null);
-
-        mockMvc.perform(put("/api/foro/comentarios/7/estado").param("estado", "OCULTO"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.estado").value("OCULTO"));
-
-        mockMvc.perform(put("/api/foro/comentarios/77/estado").param("estado", "OCULTO"))
+    void estadoDePublicacionSeGestionaEnModeracion() throws Exception {
+        mockMvc.perform(put("/api/foro/publicaciones/10/estado").param("estado", "BANEADO"))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(delete("/api/foro/comentarios/7"))
-                .andExpect(status().isNoContent());
-
-        verify(foroService).eliminarComentario(7L);
+        mockMvc.perform(put("/api/foro/comentarios/7/estado").param("estado", "BANEADO"))
+                .andExpect(status().isNotFound());
     }
 }

@@ -1,0 +1,26 @@
+services:
+  usuarios:
+    build:
+      context: ./usuarios
+    restart: unless-stopped
+
+  foro:
+    build:
+      context: ./foro
+    restart: unless-stopped
+
+  moderacion:
+    build:
+      context: ./moderacion
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./foro-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - usuarios
+      - foro
+      - moderacion
+    restart: unless-stopped

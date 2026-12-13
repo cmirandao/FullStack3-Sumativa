@@ -72,7 +72,9 @@ describe('ForoComponent', () => {
   it('loads categories and publications and filters the five categories', () => {
     expect(foroService.cargarCategorias).toHaveBeenCalledOnce();
     expect(foroService.cargarPublicaciones).toHaveBeenCalledOnce();
-    foroService.publicaciones$.next(publicaciones);
+    foroService.cargarPublicaciones.mockReturnValue(of(publicaciones));
+    component.seleccionarCategoria('TODAS');
+    expect(component.publicaciones).toEqual(publicaciones);
     expect(component.publicacionesFiltradas).toEqual(publicaciones);
     for (const idCategoria of [1, 2, 3, 4, 5]) {
       component.seleccionarCategoria(idCategoria);

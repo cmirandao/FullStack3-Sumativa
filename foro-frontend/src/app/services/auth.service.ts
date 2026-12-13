@@ -100,6 +100,13 @@ export class AuthService {
     );
   }
 
+  solicitarRecuperacion(email: string): Observable<{ exito: boolean; mensaje: string }> {
+    return this.http.post<ApiResponse<null>>(
+      `${environment.usuariosApiUrl}/password-reset/request`,
+      { email }
+    ).pipe(map(response => this.mapActionResponse(response, 'No se pudo solicitar la recuperación.')));
+  }
+
   logout(): void {
     localStorage.removeItem(this.storageKey);
     localStorage.removeItem(this.tokenKey);
@@ -160,6 +167,16 @@ export class AuthService {
       email: usuario.email,
       rol
     };
+  }
+
+  private mapActionResponse(
+    response: ApiResponse<null>,
+    fallback: string
+  ): { exito: boolean; mensaje: string } {
+    if (!response.exito) {
+      throw new Error(response.mensaje || fallback);
+    }
+    return { exito: true, mensaje: response.mensaje };
   }
 
   private esRol(rol: unknown): rol is RolUsuario {

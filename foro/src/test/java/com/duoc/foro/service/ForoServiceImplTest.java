@@ -132,7 +132,7 @@ class ForoServiceImplTest {
         assertNotNull(resultado);
         assertEquals("Nuevo", resultado.getTitulo());
         assertEquals("Contenido nuevo", resultado.getContenido());
-        assertEquals("BANEADO", resultado.getEstado());
+        assertEquals("ACTIVO", resultado.getEstado());
         assertEquals(5L, resultado.getCategoria().getIdCategoria());
         verify(publicacionRepository).save(existente);
     }
@@ -142,27 +142,6 @@ class ForoServiceImplTest {
         when(publicacionRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertNull(foroService.actualizarPublicacion(99L, new Publicacion()));
-        verify(publicacionRepository, never()).save(any());
-    }
-
-    @Test
-    void cambiarEstadoPublicacionExistenteActualizaEstado() {
-        Publicacion existente = new Publicacion();
-        existente.setEstado("ACTIVO");
-        when(publicacionRepository.findById(7L)).thenReturn(Optional.of(existente));
-        when(publicacionRepository.save(any(Publicacion.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        Publicacion resultado = foroService.cambiarEstadoPublicacion(7L, "BANEADO");
-
-        assertNotNull(resultado);
-        assertEquals("BANEADO", resultado.getEstado());
-    }
-
-    @Test
-    void cambiarEstadoPublicacionInexistenteRetornaNull() {
-        when(publicacionRepository.findById(7L)).thenReturn(Optional.empty());
-
-        assertNull(foroService.cambiarEstadoPublicacion(7L, "BANEADO"));
         verify(publicacionRepository, never()).save(any());
     }
 
@@ -210,7 +189,7 @@ class ForoServiceImplTest {
 
         assertNotNull(resultado);
         assertEquals("Nuevo", resultado.getContenido());
-        assertEquals("BANEADO", resultado.getEstado());
+        assertEquals("ACTIVO", resultado.getEstado());
     }
 
     @Test
@@ -218,27 +197,6 @@ class ForoServiceImplTest {
         when(comentarioRepository.findById(2L)).thenReturn(Optional.empty());
 
         assertNull(foroService.actualizarComentario(2L, new Comentario()));
-        verify(comentarioRepository, never()).save(any());
-    }
-
-    @Test
-    void cambiarEstadoComentarioExistenteActualizaEstado() {
-        Comentario existente = new Comentario();
-        existente.setEstado("ACTIVO");
-        when(comentarioRepository.findById(3L)).thenReturn(Optional.of(existente));
-        when(comentarioRepository.save(any(Comentario.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        Comentario resultado = foroService.cambiarEstadoComentario(3L, "OCULTO");
-
-        assertNotNull(resultado);
-        assertEquals("OCULTO", resultado.getEstado());
-    }
-
-    @Test
-    void cambiarEstadoComentarioInexistenteRetornaNull() {
-        when(comentarioRepository.findById(3L)).thenReturn(Optional.empty());
-
-        assertNull(foroService.cambiarEstadoComentario(3L, "OCULTO"));
         verify(comentarioRepository, never()).save(any());
     }
 

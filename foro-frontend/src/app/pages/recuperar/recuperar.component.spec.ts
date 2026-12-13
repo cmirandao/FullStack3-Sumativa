@@ -1,33 +1,60 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { describe, expect, it } from 'vitest';
+import { of, throwError } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthService } from '../../services/auth.service';
 import { RecuperarComponent } from './recuperar.component';
 
 describe('RecuperarComponent', () => {
   let fixture: ComponentFixture<RecuperarComponent>;
   let component: RecuperarComponent;
+  let authService: {
+    solicitarRecuperacion: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
+    authService = {
+      solicitarRecuperacion: vi.fn(() => of({
+        exito: true,
+        mensaje: 'Se ha enviado un correo de recuperación.'
+      }))
+    };
     await TestBed.configureTestingModule({
       imports: [RecuperarComponent],
-      providers: [provideRouter([])]
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: authService }
+      ]
     }).compileComponents();
     fixture = TestBed.createComponent(RecuperarComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
-  it('requires a valid email address', () => {
-    component.form.controls.email.setValue('not-an-email');
-    component.onSubmit();
-    expect(component.form.invalid).toBe(true);
-    expect(component.mensaje).toBe('');
+  it('validates email and requests recovery instructions', () => {
+    component.solicitudForm.controls.email.setValue('not-an-email');
+    component.solicitar();
+    expect(component.solicitudForm.invalid).toBe(true);
+    expect(authService.solicitarRecuperacion).not.toHaveBeenCalled();
+
+    component.solicitudForm.controls.email.setValue('caro@example.com');
+    component.solicitar();
+    expect(authService.solicitarRecuperacion).toHaveBeenCalledWith('caro@example.com');
+    expect(component.mensaje).toBe('Se ha enviado un correo de recuperación.');
+    expect(component.completado).toBe(true);
+    fixture.detectChanges();
+    const returnLink = fixture.nativeElement.querySelector('a[routerLink="/foro"]');
+    expect(returnLink.textContent).toContain('Volver a la página principal');
   });
 
-  it('reports that password recovery is not available in the backend API', () => {
-    component.form.controls.email.setValue('caro@example.com');
-    component.onSubmit();
+  it('shows an error when the email is not registered', () => {
+    authService.solicitarRecuperacion.mockReturnValue(
+      throwError(() => new Error('El correo ingresado no está registrado.'))
+    );
+    component.solicitudForm.controls.email.setValue('caro@example.com');
+    component.solicitar();
     expect(component.esError).toBe(true);
-    expect(component.mensaje).toContain('todavía no está disponible');
+    expect(component.mensaje).toBe('El correo ingresado no está registrado.');
+    expect(component.completado).toBe(false);
   });
 });

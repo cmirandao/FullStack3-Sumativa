@@ -78,18 +78,7 @@ public class ForoServiceImpl implements ForoService {
             log.info("Actualizando publicación ID: {}", publicacionId);
             existente.setTitulo(publicacion.getTitulo());
             existente.setContenido(publicacion.getContenido());
-            existente.setEstado(publicacion.getEstado());
             existente.setCategoria(publicacion.getCategoria());
-            return publicacionRepository.save(existente);
-        }).orElse(null);
-    }
-
-    @Override
-    public Publicacion cambiarEstadoPublicacion(Long id, String nuevoEstado) {
-        Long publicacionId = Objects.requireNonNull(id, "id must not be null");
-        return publicacionRepository.findById(publicacionId).map(existente -> {
-            log.warn("Moderación: Cambiando estado de publicación ID {} a {}", publicacionId, nuevoEstado);
-            existente.setEstado(nuevoEstado);
             return publicacionRepository.save(existente);
         }).orElse(null);
     }
@@ -118,17 +107,6 @@ public class ForoServiceImpl implements ForoService {
         Long comentarioId = Objects.requireNonNull(id, "id must not be null");
         return comentarioRepository.findById(comentarioId).map(existente -> {
             existente.setContenido(comentario.getContenido());
-            existente.setEstado(comentario.getEstado());
-            return comentarioRepository.save(existente);
-        }).orElse(null);
-    }
-
-    @Override
-    public Comentario cambiarEstadoComentario(Long id, String nuevoEstado) {
-        Long comentarioId = Objects.requireNonNull(id, "id must not be null");
-        return comentarioRepository.findById(comentarioId).map(existente -> {
-            log.warn("Moderación: Cambiando estado de comentario ID {} a {}", comentarioId, nuevoEstado);
-            existente.setEstado(nuevoEstado);
             return comentarioRepository.save(existente);
         }).orElse(null);
     }

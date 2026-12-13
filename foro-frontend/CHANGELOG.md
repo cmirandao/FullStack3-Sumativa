@@ -8,11 +8,12 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ## [2.0.0] - 2026-12-12
 
 ### Agregado
-- Integración HTTP con los microservicios de usuarios y foro, autenticación Basic mediante interceptor y mensajes de error HTTP.
+- Integración HTTP con los microservicios de usuarios, foro y moderación, autenticación Basic mediante interceptor y mensajes de error HTTP.
+- Recuperación de contraseña de demostración con validación del correo registrado y aviso de confirmación, sin envío de emails ni cambio de contraseña.
 - Pruebas unitarias de servicios, guards y componentes con reporte LCOV y configuración de SonarQube local.
 
 ### Cambios
-- Las operaciones de registro, perfil, publicaciones, comentarios y moderación consumen las APIs REST.
+- Las operaciones de registro, perfil, publicaciones, comentarios y moderación consumen las APIs REST del servicio correspondiente.
 
 ## [1.0.0] - 2026-11-22
 

@@ -7,8 +7,12 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [3.0.0] - 2026-12-12
 
+### Corregido
+- El arquetipo genera el POM en la raíz y resuelve correctamente el paquete Java de la aplicación.
+- El proyecto generado incluye Basic Auth, restricciones por roles, dependencias Oracle versionadas y conexión mediante variables de entorno.
+
 ### Cambios
-- Alineación de la documentación del arquetipo con la versión final 3.0.0 del sistema.
+- El microservicio `moderacion` se generó desde esta plantilla y se ejecuta en el puerto `8083`.
 
 ## [1.0.0] - 2026-11-22
 

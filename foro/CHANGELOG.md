@@ -14,7 +14,8 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Autenticación Basic basada en los usuarios y roles compartidos con el microservicio de usuarios.
 
 ### Seguridad
-- Las operaciones de escritura y moderación requieren autenticación y conservan sus restricciones por rol.
+- Las operaciones de escritura requieren autenticación y conservan sus restricciones por rol.
+- Las acciones de baneo se delegan al microservicio independiente `moderacion`.
 
 ## [1.2.0] - 2026-11-22
 

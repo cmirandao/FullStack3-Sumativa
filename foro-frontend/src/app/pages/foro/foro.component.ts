@@ -1,8 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
 import { Publicacion } from '../../models/foro.model';
 import { AuthService } from '../../services/auth.service';
 import { ForoService } from '../../services/foro.service';
@@ -17,6 +16,7 @@ export class ForoComponent implements OnInit {
   foroService = inject(ForoService);
   authService = inject(AuthService);
   private readonly fb = inject(FormBuilder);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
   categoriaSeleccionada: number | 'TODAS' = 'TODAS';
   textoBusqueda = '';
   publicaciones: Publicacion[] = [];
@@ -32,10 +32,15 @@ export class ForoComponent implements OnInit {
 
   ngOnInit(): void {
     this.foroService.publicaciones$.subscribe(lista => this.publicaciones = lista);
-    forkJoin([
-      this.foroService.cargarCategorias(),
-      this.foroService.cargarPublicaciones()
-    ]).subscribe({
+    this.foroService.cargarCategorias().subscribe({
+      next: categorias => {
+        this.foroService.categorias = categorias;
+        this.changeDetectorRef.markForCheck();
+      },
+      error: (error: Error) => this.mensajeError = error.message
+    });
+    this.foroService.cargarPublicaciones().subscribe({
+      next: publicaciones => this.actualizarPublicaciones(publicaciones),
       error: (error: Error) => this.mensajeError = error.message
     });
   }
@@ -113,7 +118,13 @@ export class ForoComponent implements OnInit {
 
   private cargarPublicaciones(filtro: { idCategoria?: number; q?: string }): void {
     this.foroService.cargarPublicaciones(filtro).subscribe({
+      next: publicaciones => this.actualizarPublicaciones(publicaciones),
       error: (error: Error) => this.mensajeError = error.message
     });
+  }
+
+  private actualizarPublicaciones(publicaciones: Publicacion[]): void {
+    this.publicaciones = publicaciones;
+    this.changeDetectorRef.markForCheck();
   }
 }
