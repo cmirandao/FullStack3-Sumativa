@@ -1,8 +1,7 @@
 services:
   usuarios:
     image: camo86/foro-usuarios:3.0.0
-    build:
-      context: ./usuarios
+    platform: linux/arm64
     environment:
       - DB_USERNAME
       - DB_PASSWORD
@@ -12,8 +11,7 @@ services:
 
   foro:
     image: camo86/foro-servicio:3.0.0
-    build:
-      context: ./foro
+    platform: linux/arm64
     environment:
       - DB_USERNAME
       - DB_PASSWORD
@@ -23,8 +21,7 @@ services:
 
   moderacion:
     image: camo86/foro-moderacion:3.0.0
-    build:
-      context: ./moderacion
+    platform: linux/arm64
     environment:
       - DB_USERNAME
       - DB_PASSWORD
@@ -34,8 +31,7 @@ services:
 
   frontend:
     image: camo86/foro-frontend:3.0.0
-    build:
-      context: ./foro-frontend
+    platform: linux/arm64
     ports:
       - "4200:80"
     depends_on:
