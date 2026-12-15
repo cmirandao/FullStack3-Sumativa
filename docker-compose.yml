@@ -5,6 +5,7 @@ services:
     environment:
       - DB_USERNAME
       - DB_PASSWORD
+      - JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=45.0 -Xms128m
     volumes:
       - ./usuarios/Wallet_DBSumativa:/app/Wallet_DBSumativa:ro
     restart: unless-stopped
@@ -15,6 +16,7 @@ services:
     environment:
       - DB_USERNAME
       - DB_PASSWORD
+      - JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=45.0 -Xms128m
     volumes:
       - ./foro/Wallet_DBSumativa:/app/Wallet_DBSumativa:ro
     restart: unless-stopped
@@ -25,6 +27,7 @@ services:
     environment:
       - DB_USERNAME
       - DB_PASSWORD
+      - JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=45.0 -Xms128m
     volumes:
       - ./moderacion/Wallet_DBSumativa:/app/Wallet_DBSumativa:ro
     restart: unless-stopped
