@@ -4,6 +4,7 @@
 *.iml
 *.sublime-project
 *.sublime-workspace
+deploy-aci.yaml
 
 # --- Maven / Compilación / Node ---
 target/
