@@ -40,8 +40,8 @@ El sistema se compone de microservicios desacoplados, un arquetipo base, el fron
 - **Seguridad:** Spring Security (`@PreAuthorize`, `httpBasic`, control de acceso basado en roles) y guards en Angular
 - **Persistencia:** Spring Data JPA / Hibernate
 - **Base de Datos:** Oracle Cloud Autonomous Database (Wallet de seguridad y `ojdbc11`)
-- **Calidad y Pruebas:** JUnit 5, Mockito, MockMvc, Spring Security Test (`@WithMockUser`) y Postman
-- **Contenedores y Cloud:** Docker, Nginx y Docker Hub / Cloud (`camo86`)
+- **Calidad y Pruebas:** JUnit 5, Mockito, MockMvc, Spring Security Test (`@WithMockUser`), Postman, JaCoCo y SonarQube
+- **Contenedores y Cloud:** Docker, Nginx y Docker Hub / Cloud (`camo86`), AWS EC2 (ARM64)
 
 ---
 
@@ -254,7 +254,7 @@ exit
 
 La ruta indicada debe apuntar a la carpeta `Wallet_DBSumativa` que contiene `tnsnames.ora`. SQLcl solicitará la contraseña de `ADMIN`. Si la consulta muestra las tablas del proyecto, la conexión y los datos están disponibles aunque falle la interfaz web **Database Actions** de Oracle.
 
-### Imágenes en Docker Hub / Cloud
+### Imágenes en Docker Hub y Despliegue en AWS EC2 (ARM64)
 Las imágenes publicadas bajo la cuenta **`camo86`** pueden consultarse en Docker Hub y descargarse/ejecutarse con `docker pull` / `docker run`:
 
 - `camo86/foro-usuarios:3.0.0`
@@ -262,7 +262,62 @@ Las imágenes publicadas bajo la cuenta **`camo86`** pueden consultarse en Docke
 - `camo86/foro-moderacion:3.0.0`
 - `camo86/foro-frontend:3.0.0`
 
-Antes de construir o ejecutar los contenedores, configura `DB_USERNAME` y `DB_PASSWORD` en el entorno. Compose monta cada Wallet local como solo lectura en `/app/Wallet_DBSumativa`; las imágenes no contienen credenciales ni Wallets.
+#### Compilar y publicar imágenes para `linux/arm64` (desde desarrollo)
+
+Inicia sesión en Docker Hub:
+
+```bash
+docker login
+```
+
+Compila cada microservicio y publica las imágenes con `docker buildx` apuntando a la arquitectura ARM64 de la instancia Cloud:
+
+```bash
+# Microservicio Usuarios
+cd usuarios
+mvn clean package -DskipTests
+docker buildx build --platform linux/arm64 -t camo86/foro-usuarios:3.0.0 --push .
+cd ..
+
+# Microservicio Foro
+cd foro
+mvn clean package -DskipTests
+docker buildx build --platform linux/arm64 -t camo86/foro-servicio:3.0.0 --push .
+cd ..
+
+# Microservicio Moderación
+cd moderacion
+mvn clean package -DskipTests
+docker buildx build --platform linux/arm64 -t camo86/foro-moderacion:3.0.0 --push .
+cd ..
+
+# Frontend Angular + Nginx
+cd foro-frontend
+docker buildx build --platform linux/arm64 -t camo86/foro-frontend:3.0.0 --push .
+cd ..
+```
+
+#### Descargar imágenes y recrear contenedores en AWS EC2
+
+En la instancia de AWS EC2 (vía SSH), asegúrate de tener `docker-compose.yml` y la carpeta `Wallet_DBSumativa` montada como solo lectura en `/app/Wallet_DBSumativa` para cada microservicio.
+
+1. Descarga las últimas versiones publicadas en Docker Hub:
+   ```bash
+   docker compose pull usuarios foro moderacion frontend
+   ```
+2. Exporta las credenciales de Oracle Cloud en la sesión (sin almacenarlas en archivos versionados) y recrea todos los contenedores para actualizar la resolución interna de red de Nginx:
+   ```bash
+   export DB_USERNAME="<USUARIO_ORACLE>"
+   export DB_PASSWORD="<PASSWORD_ORACLE>"
+   docker compose up -d --force-recreate usuarios foro moderacion frontend
+   ```
+3. Verifica que los cuatro contenedores estén activos (`Up`) y revisa el consumo de memoria/swap:
+   ```bash
+   docker compose ps
+   free -h
+   ```
+
+> **Nota:** Recrear `frontend` junto con los microservicios garantiza que Nginx actualice las IPs internas de Docker (`usuarios:8081`, `foro:8082`, `moderacion:8083`) y evita errores `502 Bad Gateway`.
 
 Para publicar las imágenes `3.0.0` desde este repositorio:
 
@@ -275,39 +330,80 @@ En el proveedor Cloud, configura los cuatro servicios con las imágenes `3.0.0`,
 
 ---
 
-## Pruebas Frontend y SonarQube Local
+## Pruebas, Cobertura y SonarQube Local (Backend y Frontend)
 
-SonarScanner es el cliente de análisis; también necesitas que el servidor SonarQube esté instalado localmente y activo en `http://localhost:9000` (no basta con instalar el scanner). En macOS, instala el cliente con Homebrew:
+### 1. Levantar el servidor SonarQube en Docker
+
+Ejecuta SonarQube localmente en el puerto `9000`:
+
+```bash
+docker run -d --name sonarqube -p 9000:9000 sonarqube:lts-community
+```
+
+Verifica que el servicio haya iniciado correctamente antes de lanzar los análisis (la respuesta debe incluir `"status":"UP"`):
+
+```bash
+curl http://localhost:9000/api/system/status
+```
+
+Accede a `http://localhost:9000`, inicia sesión, actualiza la contraseña inicial y genera un **User Token** en *My Account → Security*.
+
+### 2. Análisis de Backend (Spring Boot + JaCoCo + SonarQube)
+
+Cada microservicio incluye `jacoco-maven-plugin` en su `pom.xml` para generar el reporte de cobertura (`target/site/jacoco/jacoco.xml`) durante la fase de pruebas. Ejecuta el escaneo desde la carpeta de cada microservicio:
+
+```bash
+export SONAR_TOKEN="<token-generado-en-sonarqube>"
+
+# Microservicio Usuarios
+cd usuarios
+mvn clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+  -Dsonar.projectKey=foro-usuarios \
+  -Dsonar.projectName="Foro Vanguard - Usuarios" \
+  -Dsonar.host.url=http://localhost:9000 \
+  -Dsonar.token="$SONAR_TOKEN"
+cd ..
+
+# Microservicio Foro
+cd foro
+mvn clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+  -Dsonar.projectKey=foro-servicio \
+  -Dsonar.projectName="Foro Vanguard - Servicio Foro" \
+  -Dsonar.host.url=http://localhost:9000 \
+  -Dsonar.token="$SONAR_TOKEN"
+cd ..
+
+# Microservicio Moderación
+cd moderacion
+mvn clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+  -Dsonar.projectKey=foro-moderacion \
+  -Dsonar.projectName="Foro Vanguard - Moderacion" \
+  -Dsonar.host.url=http://localhost:9000 \
+  -Dsonar.token="$SONAR_TOKEN"
+cd ..
+```
+
+### 3. Análisis de Frontend (Angular 22 + Vitest + SonarScanner)
+
+En macOS, instala el cliente `sonar-scanner` con Homebrew:
 
 ```bash
 brew install sonar-scanner
 sonar-scanner --version
 ```
 
-Inicia el servidor SonarQube local desde su instalación y confirma que responda antes de analizar:
-
-```bash
-curl http://localhost:9000/api/system/status
-```
-
-La respuesta debe incluir `"status":"UP"`. En `foro-frontend`, instala dependencias, ejecuta las pruebas y genera LCOV:
+Desde `foro-frontend`, instala dependencias, ejecuta las pruebas generando el reporte LCOV y envía el análisis a SonarQube:
 
 ```bash
 cd foro-frontend
 npm ci
 npm run test:ci
 test -s coverage/foro-frontend/lcov.info
-```
 
-La configuración del proyecto apunta explícitamente a `http://localhost:9000`. Crea un token de análisis desde la interfaz de SonarQube y pásalo mediante una variable de entorno; no lo guardes en el repositorio:
-
-```bash
 export SONAR_TOKEN="<token-generado-en-sonarqube>"
 sonar-scanner
 unset SONAR_TOKEN
 ```
-
-Ejecuta `sonar-scanner` desde `foro-frontend`. Luego revisa el proyecto `foro-vanguard-frontend` en SonarQube y confirma la métrica **Coverage**. El análisis importa el reporte generado por Vitest en `coverage/foro-frontend/lcov.info`.
 
 ## Autores y Versión
 

@@ -118,6 +118,25 @@ describe('ForoComponent', () => {
     expect(component.formPublicacion.controls.titulo.value).toBe('');
   });
 
+  it('renders a newly created publication immediately', () => {
+    const nuevaPublicacion = {
+      ...publicaciones[0],
+      idPublicacion: 2,
+      titulo: 'Tema inmediato'
+    };
+    foroService.crearPublicacion.mockReturnValue(of([nuevaPublicacion, ...publicaciones]));
+    component.formPublicacion.setValue({
+      idCategoria: 2,
+      titulo: 'Tema inmediato',
+      contenido: 'Contenido suficiente para publicar.'
+    });
+
+    component.crearTema();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Tema inmediato');
+  });
+
   it('validates comment length, submits valid comments and reports errors', () => {
     component.textosComentario[1] = '  ';
     component.publicarComentario(1);
@@ -131,6 +150,28 @@ describe('ForoComponent', () => {
     component.textosComentario[1] = 'Comentario válido';
     component.publicarComentario(1);
     expect(component.mensajeError).toBe('No autorizado');
+  });
+
+  it('renders a newly added comment immediately', () => {
+    component.publicaciones = publicaciones;
+    const comentario = {
+      idComentario: 8,
+      idPublicacion: 1,
+      autor: 'caro',
+      contenido: 'Comentario inmediato',
+      fechaCreacion: '2026-12-01 11:00',
+      estado: 'ACTIVO' as const
+    };
+    foroService.agregarComentario.mockReturnValue(of([{
+      ...publicaciones[0],
+      comentarios: [comentario]
+    }]));
+    component.textosComentario[1] = 'Comentario inmediato';
+
+    component.publicarComentario(1);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Comentario inmediato');
   });
 
   it('does not post when there is no authenticated user and captures loading errors', () => {

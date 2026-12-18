@@ -73,13 +73,41 @@ describe('ModeracionComponent', () => {
   });
 
   it('calls moderation actions for both entity types', () => {
+    foroService.actualizarEstadoPublicacion.mockReturnValue([{
+      ...publicacion,
+      estado: 'BANEADO'
+    }]);
+    foroService.actualizarEstadoComentario.mockReturnValue([{
+      ...publicacion,
+      comentarios: [{ ...publicacion.comentarios[0], estado: 'BANEADO' }]
+    }]);
+
     component.toggleBanPublicacion(1, 'BANEADO');
     component.toggleBanComentario(3, 'BANEADO');
+    fixture.detectChanges();
+
     expect(moderacionService.actualizarEstadoPublicacion).toHaveBeenCalledWith(1, 'BANEADO');
     expect(moderacionService.actualizarEstadoComentario).toHaveBeenCalledWith(3, 'BANEADO');
     expect(foroService.actualizarEstadoPublicacion).toHaveBeenCalledWith(1, 'BANEADO');
     expect(foroService.actualizarEstadoComentario).toHaveBeenCalledWith(3, 'BANEADO');
     expect(foroService.cargarPublicaciones).toHaveBeenCalledOnce();
+    expect(fixture.nativeElement.textContent).toContain('BANEADO');
+  });
+
+  it('renders restored publication and comment states immediately', () => {
+    component.publicaciones = [{
+      ...publicacion,
+      estado: 'BANEADO',
+      comentarios: [{ ...publicacion.comentarios[0], estado: 'BANEADO' }]
+    }];
+    foroService.actualizarEstadoPublicacion.mockReturnValue([publicacion]);
+    foroService.actualizarEstadoComentario.mockReturnValue([publicacion]);
+
+    component.toggleBanPublicacion(1, 'ACTIVO');
+    component.toggleBanComentario(3, 'ACTIVO');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('ACTIVO');
   });
 
   it('surfaces errors from loading and moderation requests', () => {

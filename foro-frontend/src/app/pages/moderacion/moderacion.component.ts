@@ -34,7 +34,8 @@ export class ModeracionComponent implements OnInit {
   toggleBanPublicacion(idPublicacion: number, estado: EstadoModeracion): void {
     this.moderacionService.actualizarEstadoPublicacion(idPublicacion, estado).subscribe({
       next: () => {
-        this.foroService.actualizarEstadoPublicacion(idPublicacion, estado);
+        const publicaciones = this.foroService.actualizarEstadoPublicacion(idPublicacion, estado);
+        this.actualizarPublicaciones(publicaciones);
         this.mensajeError = '';
       },
       error: (error: Error) => this.mensajeError = error.message
@@ -44,7 +45,8 @@ export class ModeracionComponent implements OnInit {
   toggleBanComentario(idComentario: number, estado: EstadoModeracion): void {
     this.moderacionService.actualizarEstadoComentario(idComentario, estado).subscribe({
       next: () => {
-        this.foroService.actualizarEstadoComentario(idComentario, estado);
+        const publicaciones = this.foroService.actualizarEstadoComentario(idComentario, estado);
+        this.actualizarPublicaciones(publicaciones);
         this.mensajeError = '';
       },
       error: (error: Error) => this.mensajeError = error.message
@@ -54,5 +56,6 @@ export class ModeracionComponent implements OnInit {
   private actualizarPublicaciones(publicaciones: Publicacion[]): void {
     this.publicaciones = publicaciones;
     this.changeDetectorRef.markForCheck();
+    this.changeDetectorRef.detectChanges();
   }
 }

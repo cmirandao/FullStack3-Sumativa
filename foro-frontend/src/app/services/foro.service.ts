@@ -126,16 +126,17 @@ export class ForoService {
     }));
   }
 
-  actualizarEstadoPublicacion(idPublicacion: number, estado: 'ACTIVO' | 'BANEADO'): void {
+  actualizarEstadoPublicacion(idPublicacion: number, estado: 'ACTIVO' | 'BANEADO'): Publicacion[] {
     const publicaciones = this.publicacionesActuales.map(publicacion =>
       publicacion.idPublicacion === idPublicacion
         ? { ...publicacion, estado }
         : publicacion
     );
     this.publicacionesSubject.next(publicaciones);
+    return publicaciones;
   }
 
-  actualizarEstadoComentario(idComentario: number, estado: 'ACTIVO' | 'BANEADO'): void {
+  actualizarEstadoComentario(idComentario: number, estado: 'ACTIVO' | 'BANEADO'): Publicacion[] {
     const publicaciones = this.publicacionesActuales.map(publicacion => ({
       ...publicacion,
       comentarios: publicacion.comentarios.map(comentario =>
@@ -145,6 +146,7 @@ export class ForoService {
       )
     }));
     this.publicacionesSubject.next(publicaciones);
+    return publicaciones;
   }
 
   private cargarComentarios(publicacion: PublicacionApi): Observable<Publicacion> {

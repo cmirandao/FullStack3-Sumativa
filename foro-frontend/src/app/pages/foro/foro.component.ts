@@ -87,7 +87,8 @@ export class ForoComponent implements OnInit {
       titulo,
       contenido
     }).subscribe({
-      next: () => {
+      next: publicaciones => {
+        this.actualizarPublicaciones(publicaciones);
         this.mensajeError = '';
         this.formPublicacion.patchValue({ titulo: '', contenido: '' });
         this.formPublicacion.markAsUntouched();
@@ -107,7 +108,8 @@ export class ForoComponent implements OnInit {
     }
 
     this.foroService.agregarComentario(idPublicacion, texto).subscribe({
-      next: () => {
+      next: publicaciones => {
+        this.actualizarPublicaciones(publicaciones);
         this.errorComentario[idPublicacion] = '';
         this.textosComentario[idPublicacion] = '';
         this.mensajeError = '';
@@ -126,5 +128,6 @@ export class ForoComponent implements OnInit {
   private actualizarPublicaciones(publicaciones: Publicacion[]): void {
     this.publicaciones = publicaciones;
     this.changeDetectorRef.markForCheck();
+    this.changeDetectorRef.detectChanges();
   }
 }
