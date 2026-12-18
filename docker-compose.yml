@@ -1,6 +1,7 @@
 services:
   usuarios:
     image: camo86/foro-usuarios:3.0.0
+    build: ./usuarios
     platform: linux/arm64
     environment:
       - DB_USERNAME
@@ -12,6 +13,7 @@ services:
 
   foro:
     image: camo86/foro-servicio:3.0.0
+    build: ./foro
     platform: linux/arm64
     environment:
       - DB_USERNAME
@@ -23,6 +25,7 @@ services:
 
   moderacion:
     image: camo86/foro-moderacion:3.0.0
+    build: ./moderacion
     platform: linux/arm64
     environment:
       - DB_USERNAME
@@ -34,6 +37,7 @@ services:
 
   frontend:
     image: camo86/foro-frontend:3.0.0
+    build: ./foro-frontend
     platform: linux/arm64
     ports:
       - "4200:80"
