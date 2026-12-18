@@ -88,7 +88,7 @@ describe('ForoService', () => {
       && request.params.get('q') === 'angular').flush([]);
   });
 
-  it('posts a publication with the authenticated user and reloads the feed', () => {
+  it('posts a publication with the authenticated user and updates the feed locally', () => {
     service.crearPublicacion({ idCategoria: 2, titulo: 'Nuevo tema', contenido: 'Texto de prueba' }).subscribe();
     const createRequest = http.expectOne(`${environment.foroApiUrl}/publicaciones`);
     expect(createRequest.request.method).toBe('POST');
@@ -100,10 +100,19 @@ describe('ForoService', () => {
       categoria: { idCategoria: 2 }
     });
     createRequest.flush(publicacion);
-    http.expectOne(`${environment.foroApiUrl}/publicaciones`).flush([]);
+    expect(service.publicacionesActuales[0]).toMatchObject({
+      idPublicacion: 11,
+      titulo: 'Título de prueba',
+      comentarios: []
+    });
   });
 
-  it('posts a comment with the authenticated user and reloads the feed', () => {
+  it('posts a comment with the authenticated user and appends it locally', () => {
+    service.publicaciones$.subscribe();
+    service.cargarPublicaciones().subscribe();
+    http.expectOne(`${environment.foroApiUrl}/publicaciones`).flush([publicacion]);
+    http.expectOne(`${environment.foroApiUrl}/comentarios/publicacion/11`).flush([]);
+
     service.agregarComentario(11, 'Comentario nuevo').subscribe();
     const createRequest = http.expectOne(`${environment.foroApiUrl}/comentarios`);
     expect(createRequest.request.method).toBe('POST');
@@ -114,7 +123,22 @@ describe('ForoService', () => {
       estado: 'ACTIVO'
     });
     createRequest.flush(comentario);
-    http.expectOne(`${environment.foroApiUrl}/publicaciones`).flush([]);
+    expect(service.publicacionesActuales[0].comentarios[0]).toMatchObject({
+      idComentario: 3,
+      contenido: 'Buen aporte'
+    });
+  });
+
+  it('updates publication and comment moderation states locally', () => {
+    service.cargarPublicaciones().subscribe();
+    http.expectOne(`${environment.foroApiUrl}/publicaciones`).flush([publicacion]);
+    http.expectOne(`${environment.foroApiUrl}/comentarios/publicacion/11`).flush([comentario]);
+
+    service.actualizarEstadoPublicacion(11, 'BANEADO');
+    service.actualizarEstadoComentario(3, 'BANEADO');
+
+    expect(service.publicacionesActuales[0].estado).toBe('BANEADO');
+    expect(service.publicacionesActuales[0].comentarios[0].estado).toBe('BANEADO');
   });
 
   it.each([401, 403, 500])('surfaces an HTTP %i error from category loading', status => {

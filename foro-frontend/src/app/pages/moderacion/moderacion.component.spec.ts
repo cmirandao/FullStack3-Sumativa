@@ -32,6 +32,8 @@ describe('ModeracionComponent', () => {
     cargarCategorias: ReturnType<typeof vi.fn>;
     cargarPublicaciones: ReturnType<typeof vi.fn>;
     obtenerCategoriaPorId: ReturnType<typeof vi.fn>;
+    actualizarEstadoPublicacion: ReturnType<typeof vi.fn>;
+    actualizarEstadoComentario: ReturnType<typeof vi.fn>;
   };
   let moderacionService: {
     actualizarEstadoPublicacion: ReturnType<typeof vi.fn>;
@@ -43,7 +45,9 @@ describe('ModeracionComponent', () => {
       publicaciones$: new BehaviorSubject([publicacion]),
       cargarCategorias: vi.fn(() => of([])),
       cargarPublicaciones: vi.fn(() => of([publicacion])),
-      obtenerCategoriaPorId: vi.fn(() => ({ nombre: 'Seguridad' }))
+      obtenerCategoriaPorId: vi.fn(() => ({ nombre: 'Seguridad' })),
+      actualizarEstadoPublicacion: vi.fn(),
+      actualizarEstadoComentario: vi.fn()
     };
     moderacionService = {
       actualizarEstadoPublicacion: vi.fn(() => of(undefined)),
@@ -73,7 +77,9 @@ describe('ModeracionComponent', () => {
     component.toggleBanComentario(3, 'BANEADO');
     expect(moderacionService.actualizarEstadoPublicacion).toHaveBeenCalledWith(1, 'BANEADO');
     expect(moderacionService.actualizarEstadoComentario).toHaveBeenCalledWith(3, 'BANEADO');
-    expect(foroService.cargarPublicaciones).toHaveBeenCalledTimes(3);
+    expect(foroService.actualizarEstadoPublicacion).toHaveBeenCalledWith(1, 'BANEADO');
+    expect(foroService.actualizarEstadoComentario).toHaveBeenCalledWith(3, 'BANEADO');
+    expect(foroService.cargarPublicaciones).toHaveBeenCalledOnce();
   });
 
   it('surfaces errors from loading and moderation requests', () => {

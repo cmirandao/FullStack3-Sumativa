@@ -31,7 +31,7 @@ export class ForoComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.foroService.publicaciones$.subscribe(lista => this.publicaciones = lista);
+    this.foroService.publicaciones$.subscribe(lista => this.actualizarPublicaciones(lista));
     this.foroService.cargarCategorias().subscribe({
       next: categorias => {
         this.foroService.categorias = categorias;

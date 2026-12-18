@@ -95,7 +95,13 @@ export class ForoService {
       estado: 'ACTIVO',
       idUsuario: usuario.idUsuario,
       categoria: { idCategoria: datos.idCategoria }
-    }).pipe(switchMap(() => this.cargarPublicaciones(this.filtroActual)));
+    }).pipe(map(publicacion => {
+      const nuevaPublicacion = this.mapPublicacion(publicacion);
+      if (this.coincideConFiltroActual(nuevaPublicacion)) {
+        this.publicacionesSubject.next([nuevaPublicacion, ...this.publicacionesActuales]);
+      }
+      return this.publicacionesActuales;
+    }));
   }
 
   agregarComentario(idPublicacion: number, contenido: string): Observable<Publicacion[]> {
@@ -108,7 +114,37 @@ export class ForoService {
       idUsuario: usuario.idUsuario,
       contenido: contenido.trim(),
       estado: 'ACTIVO'
-    }).pipe(switchMap(() => this.cargarPublicaciones(this.filtroActual)));
+    }).pipe(map(comentario => {
+      const nuevoComentario = this.mapComentario(comentario);
+      const publicaciones = this.publicacionesActuales.map(publicacion =>
+        publicacion.idPublicacion === nuevoComentario.idPublicacion
+          ? { ...publicacion, comentarios: [...publicacion.comentarios, nuevoComentario] }
+          : publicacion
+      );
+      this.publicacionesSubject.next(publicaciones);
+      return publicaciones;
+    }));
+  }
+
+  actualizarEstadoPublicacion(idPublicacion: number, estado: 'ACTIVO' | 'BANEADO'): void {
+    const publicaciones = this.publicacionesActuales.map(publicacion =>
+      publicacion.idPublicacion === idPublicacion
+        ? { ...publicacion, estado }
+        : publicacion
+    );
+    this.publicacionesSubject.next(publicaciones);
+  }
+
+  actualizarEstadoComentario(idComentario: number, estado: 'ACTIVO' | 'BANEADO'): void {
+    const publicaciones = this.publicacionesActuales.map(publicacion => ({
+      ...publicacion,
+      comentarios: publicacion.comentarios.map(comentario =>
+        comentario.idComentario === idComentario
+          ? { ...comentario, estado }
+          : comentario
+      )
+    }));
+    this.publicacionesSubject.next(publicaciones);
   }
 
   private cargarComentarios(publicacion: PublicacionApi): Observable<Publicacion> {
@@ -144,6 +180,15 @@ export class ForoService {
       fechaCreacion: this.formatearFecha(comentario.fechaComentario),
       estado: comentario.estado
     };
+  }
+
+  private coincideConFiltroActual(publicacion: Publicacion): boolean {
+    if (this.filtroActual.idCategoria !== undefined
+      && publicacion.idCategoria !== this.filtroActual.idCategoria) {
+      return false;
+    }
+    const q = this.filtroActual.q?.trim().toLocaleLowerCase();
+    return !q || publicacion.titulo.toLocaleLowerCase().includes(q);
   }
 
   private nombreUsuario(idUsuario: number): string {
