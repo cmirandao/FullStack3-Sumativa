@@ -56,5 +56,8 @@ describe('RecuperarComponent', () => {
     expect(component.esError).toBe(true);
     expect(component.mensaje).toBe('El correo ingresado no está registrado.');
     expect(component.completado).toBe(false);
+    fixture.detectChanges();
+    const alert = fixture.nativeElement.querySelector('[role="alert"]');
+    expect(alert.textContent).toContain('El correo ingresado no está registrado.');
   });
 });

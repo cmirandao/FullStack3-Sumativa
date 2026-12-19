@@ -109,6 +109,20 @@ describe('AuthService', () => {
     request.flush({ exito: true, mensaje: 'Instrucciones enviadas.', datos: null });
   });
 
+  it('preserves the password reset server message for an error response', () => {
+    let message = '';
+    service.solicitarRecuperacion('desconocido@example.com').subscribe({
+      error: (error: Error) => message = error.message
+    });
+    http.expectOne(`${environment.usuariosApiUrl}/password-reset/request`).flush({
+      exito: false,
+      mensaje: 'El correo ingresado no está registrado.',
+      datos: null
+    }, { status: 404, statusText: 'Not Found' });
+
+    expect(message).toBe('El correo ingresado no está registrado.');
+  });
+
   it('updates profile with Basic Auth and retains session state', () => {
     localStorage.setItem('foro_usuario_sesion', JSON.stringify({
       idUsuario: 5,

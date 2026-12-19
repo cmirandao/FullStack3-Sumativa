@@ -23,7 +23,16 @@ export const authErrorInterceptor: HttpInterceptorFn = (request, next) => {
   return next(authorizedRequest).pipe(
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse) {
-        return throwError(() => new Error(errorMessages[error.status] ?? `Error HTTP ${error.status}.`));
+        const respuesta = error.error;
+        const mensajeServidor = typeof respuesta === 'object'
+          && respuesta !== null
+          && 'mensaje' in respuesta
+          && typeof respuesta.mensaje === 'string'
+          ? respuesta.mensaje
+          : '';
+        return throwError(() => new Error(
+          mensajeServidor || errorMessages[error.status] || `Error HTTP ${error.status}.`
+        ));
       }
       return throwError(() => error);
     })
