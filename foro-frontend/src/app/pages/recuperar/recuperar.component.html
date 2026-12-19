@@ -14,6 +14,12 @@
           </div>
         }
 
+        @if (cargando) {
+          <div class="alert alert-info py-2 small" role="status">
+            Procesando solicitud...
+          </div>
+        }
+
         @if (completado) {
           <a routerLink="/foro" class="btn btn-accent w-100 py-2">Volver a la página principal</a>
         } @else {
@@ -26,8 +32,8 @@
             }
           </div>
 
-          <button type="submit" class="btn btn-accent w-100 py-2">
-            Recuperar
+          <button type="submit" class="btn btn-accent w-100 py-2" [disabled]="cargando">
+            {{ cargando ? 'Procesando...' : 'Recuperar' }}
           </button>
         </form>
         }

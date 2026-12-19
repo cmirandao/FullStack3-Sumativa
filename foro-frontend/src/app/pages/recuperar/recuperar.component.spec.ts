@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../services/auth.service';
 import { RecuperarComponent } from './recuperar.component';
@@ -45,6 +45,19 @@ describe('RecuperarComponent', () => {
     fixture.detectChanges();
     const returnLink = fixture.nativeElement.querySelector('a[routerLink="/foro"]');
     expect(returnLink.textContent).toContain('Volver a la página principal');
+  });
+
+  it('shows immediate loading feedback while the request is pending', () => {
+    const pending = new Subject<{ exito: boolean; mensaje: string }>();
+    authService.solicitarRecuperacion.mockReturnValue(pending);
+    component.solicitudForm.controls.email.setValue('caro@example.com');
+    component.solicitar();
+    fixture.detectChanges();
+
+    expect(component.cargando).toBe(true);
+    expect(fixture.nativeElement.querySelector('[role="status"]').textContent)
+      .toContain('Procesando solicitud');
+    expect(fixture.nativeElement.querySelector('button[type="submit"]').disabled).toBe(true);
   });
 
   it('shows an error when the email is not registered', () => {
