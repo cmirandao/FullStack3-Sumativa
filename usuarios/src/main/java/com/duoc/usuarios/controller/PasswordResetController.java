@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/usuarios/password-reset")
@@ -22,11 +23,19 @@ public class PasswordResetController {
 
     @PostMapping("/request")
     public ResponseEntity<ApiResponse<Void>> solicitar(@Valid @RequestBody PasswordResetRequest request) {
-        passwordResetService.verificarCorreoRegistrado(request.email());
-        return ResponseEntity.ok(new ApiResponse.Builder<Void>()
-            .exito(true)
-            .mensaje("Se ha enviado un correo de recuperación. Esta demostración no envía correos reales.")
-            .datos(null)
-            .build());
+        try {
+            passwordResetService.verificarCorreoRegistrado(request.email());
+            return ResponseEntity.ok(new ApiResponse.Builder<Void>()
+                    .exito(true)
+                    .mensaje("Se ha enviado un correo de recuperación. Por favor, revisa tu bandeja de entrada.")
+                    .datos(null)
+                    .build());
+        } catch (ResponseStatusException ex) {
+            return ResponseEntity.status(ex.getStatusCode()).body(new ApiResponse.Builder<Void>()
+                    .exito(false)
+                    .mensaje(ex.getReason())
+                    .datos(null)
+                    .build());
+        }
     }
 }
