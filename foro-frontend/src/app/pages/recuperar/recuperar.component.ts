@@ -35,7 +35,7 @@ export class RecuperarComponent {
       },
       error: (error: Error) => {
         this.esError = true;
-        this.mensaje = error.message;
+        this.mensaje = error?.message || 'No se pudo procesar la solicitud.';
       }
     });
   }
