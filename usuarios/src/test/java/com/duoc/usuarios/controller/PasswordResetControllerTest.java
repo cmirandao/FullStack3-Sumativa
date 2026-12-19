@@ -39,7 +39,7 @@ class PasswordResetControllerTest {
                 .content("{\"email\":\"persona@example.com\"}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.mensaje").value(org.hamcrest.Matchers.containsString(
-                "Esta demostración no envía correos reales."
+                "Por favor, revisa tu bandeja de entrada."
             )));
 
         verify(passwordResetService).verificarCorreoRegistrado("persona@example.com");
